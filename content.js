@@ -100,13 +100,12 @@
   // ships a change worth telling people about. Keep it to the current
   // release only; it's a highlight reel, not a full multi-version diff.
   const CHANGELOG = {
-    version: "1.0.5",
+    version: "1.1.0",
     reviewUrl: "https://chromewebstore.google.com/detail/fep-testing-helper/mannmcffpagagaebademcepjemfglida",
     pages: [
-      { title: "One-click advance payments", items: ["Pay Advance Payment now sends directly using the current project ID and advance amount.", "Open Settings → Payments to edit requests manually or save values for future payments."] },
-      { title: "Other cURLS", items: ["Edit payment, survey, installation, and QC requests under Settings → Other cURLS.", "Save for future runs updates your configuration. Review & send now sends once without saving your edits.", "Review the environment and payload, enter missing page values, and see the response here."] },
-      { title: "Updated installation forms", items: ["Fill QC Form is available beside the Pre and Post Installation buttons.", "Pre and Post Installation use the updated payloads and the correct FEP API for each environment.", "Project IDs and system size follow the current page. Saved custom configurations still take priority."] },
-      { title: "Workspace fixes", items: ["Non Finance is highlighted on Generate PO pages; Fill Lead stays neutral there.", "Cleaner request screens fit smaller displays.", "Find Crumble below Settings. Occasional suggestions can be turned off."], final: true }
+      { title: "Customize any page", items: ["Choose Customize this page to see its fields and decide what autofill does with each one.", "Use your own value, generate a fresh one every run, or leave the field alone. Your existing saved fields still work."] },
+      { title: "Build your own flows", items: ["Chain steps: fill a field, click a button, wait, or run the built-in autofill.", "Run a flow from this panel, or add your own button to the page.", "Import and export let you share your setup with a colleague."] },
+      { title: "Clearer results", items: ["Autofill now tells you how many fields it handled, and you can stop it midway.", "Problems stay on screen until you dismiss them.", "Production requests are marked in red before you send."], final: true }
     ]
   };
 
@@ -273,6 +272,11 @@
 
     const overlay = document.createElement("div");
     overlay.id = "fep-whats-new";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "What's New");
+    const onKey = (event) => { if (event.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
     overlay.style.cssText = [
       "position:fixed",
       "inset:0",
@@ -306,6 +310,7 @@
 
     function close() {
       persistLastSeenVersion(CHANGELOG.version);
+      document.removeEventListener("keydown", onKey);
       overlay.remove();
     }
 
@@ -381,6 +386,7 @@
         }
       });
       buttonRow.appendChild(primaryBtn);
+      if (overlay.isConnected) primaryBtn.focus();
     }
 
     render();
@@ -390,6 +396,7 @@
     card.appendChild(buttonRow);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
+    buttonRow.lastElementChild.focus();
   }
 
   // Called once per page load; only actually shows the card the first time
@@ -492,24 +499,47 @@
     );
   }
 
+  // Returns the outcome and leaves presenting it to the caller, so a flow that
+  // includes a built-in step can stop when that step fails.
   async function runTrackedAutofill(type, fn) {
     const startedAt = performance.now();
     const fieldsBefore = fieldTouchCount;
     let sessionStarted = false;
+    let summary = {};
+    let failure = null;
+    let fields = 0;
     try {
       await globalThis.FepCustomTools.beginAutofill();
       sessionStarted = true;
-      const result = await fn();
-      await globalThis.FepCustomTools.finishAutofill();
-      return result;
+      await fn();
+      summary = (await globalThis.FepCustomTools.finishAutofill()) || {};
     } catch (error) {
-      showApiToast("Autofill stopped", false, error.message);
+      failure = error;
       console.error(LOG_PREFIX, "Autofill stopped", error);
     } finally {
-      if (sessionStarted) globalThis.FepCustomTools.endAutofill();
-      const fieldsTouched = fieldTouchCount - fieldsBefore;
-      recordAutofillRun(type, performance.now() - startedAt, fieldsTouched);
+      if (sessionStarted) summary = { ...summary, ...globalThis.FepCustomTools.endAutofill() };
+      fields = Math.max(0, fieldTouchCount - fieldsBefore - (summary.skippedCount || 0) + (summary.inserted || 0));
+      if (sessionStarted) recordAutofillRun(type, performance.now() - startedAt, fields);
     }
+    const skipped = summary.skippedNames || [];
+    const error = failure && failure.message + (skipped.length ? ` Fields left alone in this run: ${skipped.join(", ")}.` : "");
+    return { ok: !failure, error, fields, missing: summary.missing || [], skipped };
+  }
+
+  async function runAutofill(type, fn) {
+    const bar = globalThis.FepCustomTools.runBar("Filling this page…");
+    const launcher = document.getElementById("fep-launcher");
+    if (launcher) launcher.dataset.state = "running";
+    let outcome;
+    try { outcome = await runTrackedAutofill(type, fn); }
+    finally { bar.remove(); if (launcher) delete launcher.dataset.state; }
+    if (!outcome.ok) { showApiToast("Autofill stopped", false, outcome.error); return outcome; }
+    const notes = [`${outcome.fields} field${outcome.fields === 1 ? "" : "s"} handled. Check the form before you submit.`];
+    if (outcome.skipped.length) notes.push(`Left alone: ${outcome.skipped.join(", ")}.`);
+    if (outcome.missing.length) notes.push(`Saved, but not on this page now: ${outcome.missing.join(", ")}.`);
+    showApiToast("Autofill finished", true, notes.join(" "));
+    if (launcher) { launcher.dataset.state = "done"; setTimeout(() => { if (launcher.dataset.state === "done") delete launcher.dataset.state; }, 1500); }
+    return outcome;
   }
 
   function normalize(str) {
@@ -1163,9 +1193,12 @@
     await selectDropdownByLabel("Required Solar Inverter Phase", "last");
     await fillInputByLabel("Available Roof Area", 5000000);
 
-    const structure = Array.from(document.querySelectorAll("div")).find((el) =>
-      normalize(el.innerText).includes("flat roof")
-    );
+    // Every wrapper around the card also contains its text, so take the innermost
+    // visible match. The click still bubbles to the wrappers.
+    const structure = Array.from(document.querySelectorAll("div")).filter((el) =>
+      normalize(el.textContent).includes("flat roof") && isVisible(el) &&
+      !el.closest(".ant-select, .ant-select-dropdown, #fep-popup, [data-fep-tools]")
+    ).find((el) => !Array.from(el.querySelectorAll("div")).some((child) => normalize(child.textContent).includes("flat roof") && isVisible(child)));
     if (structure) {
       realClick(structure);
       countField();
@@ -1860,6 +1893,7 @@
       ).filter((el) => !el.disabled && !el.readOnly && !el.value);
 
       for (const input of dateInputs) {
+        if (await globalThis.FepCustomTools.beforeField(input)) { countField(); continue; }
         countField();
         await closeOpenCalendar();
         await sleep(300);
@@ -2060,7 +2094,17 @@
       toast.appendChild(detailEl);
     }
 
+    toast.setAttribute("role", isSuccess ? "status" : "alert");
+    if (!isSuccess) {
+      const dismiss = document.createElement("button");
+      dismiss.type = "button";
+      dismiss.textContent = "Dismiss";
+      dismiss.addEventListener("click", () => toast.remove());
+      toast.appendChild(dismiss);
+    }
     document.body.appendChild(toast);
+    // Problems stay until they are read.
+    if (!isSuccess) return;
 
     setTimeout(() => {
       toast.style.opacity = "0";
@@ -2087,6 +2131,7 @@
       const response = await chrome.runtime.sendMessage({type:"FEP_ADVANCE_PAYMENT", endpoint:getApiEndpoint("/api/v1/zoho/proformainvoicedetailsfromzoho", true), body:JSON.stringify(request.payload), headers:request.headers});
       if (response?.error) throw new Error(response.error + " Check the payment record before trying again.");
       if (!response) throw new Error("No response received. Check the payment record before trying again.");
+      if (response.ok && response.html) throw new Error("The server returned a web page instead of a payment response. Check the payment record before trying again.");
       const success = response.ok && !response.data?.errors && !response.data?.error && response.data?.success !== false;
       showApiToast(success ? "Advance payment submitted" : "Advance payment failed", success, extractApiMessage(response.data) || `Status ${response.status}`);
     } catch (error) { showApiToast("Advance payment error", false, error.message); }
@@ -2245,7 +2290,7 @@
     // ── Pill button ──────────────────────────────────────────────────────────
     const launcher = document.createElement("div");
     launcher.id = "fep-launcher";
-    launcher.title = "FEP Autofill";
+    launcher.title = "FEP Autofill. Drag to move; double-click to reset its place.";
     launcher.style.cssText = [
       "position:fixed",
       "bottom:20px",
@@ -2272,16 +2317,6 @@
     launcher.setAttribute("aria-expanded", "false");
     launcher.setAttribute("aria-controls", "fep-popup");
     launcher.innerHTML = '<span class="fep-launcher-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M14 17.5h7m-3.5-3.5v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>';
-
-    // Subtle completion indicator on the launcher once a full autofill run (Fill Lead /
-    // Auto Fill Details / Non Finance) finishes — one indicator for the whole
-    // run rather than one per field, shown on the launcher itself so it works
-    // identically on every page regardless of which filler just ran.
-    function flashLauncherDone() {
-      if (!launcher.isConnected) return;
-      launcher.dataset.state = "done";
-      setTimeout(() => { delete launcher.dataset.state; }, 1500);
-    }
 
     // ── Popup card ───────────────────────────────────────────────────────────
     const popup = document.createElement("div");
@@ -2371,6 +2406,7 @@
     panelTitle.appendChild(panelSubtitle);
     const environmentBadge = document.createElement("span");
     environmentBadge.className = "fep-environment";
+    environmentBadge.dataset.env = getApiEnvironment()?.name || "local";
     environmentBadge.textContent = (getApiEnvironment()?.name || "local").toUpperCase();
     panelHeader.append(panelTitle, environmentBadge);
     mainView.appendChild(panelHeader);
@@ -2381,6 +2417,19 @@
     mainView.appendChild(leadBtn);
     mainView.appendChild(detailsBtn);
     mainView.appendChild(nonFinanceBtn);
+    const fillHint = document.createElement("p");
+    fillHint.className = "fep-hint";
+    mainView.appendChild(fillHint);
+    const flowList = document.createElement("div");
+    flowList.className = "fep-flow-list";
+    mainView.appendChild(flowList);
+    const customizeBtn = document.createElement("button");
+    customizeBtn.type = "button";
+    customizeBtn.textContent = "Customize this page";
+    customizeBtn.className = "fep-tool-button";
+    customizeBtn.dataset.description = "Change what autofill does here";
+    customizeBtn.style.cssText = base;
+    customizeBtn.addEventListener("click", () => { closePopup(); globalThis.FepBuilder.open(); });
     const customFieldsBtn = document.createElement("button");
     customFieldsBtn.type = "button";
     customFieldsBtn.textContent = "Custom Field Builder";
@@ -2409,7 +2458,7 @@
     customFieldsBtn.dataset.description = "Your fields. Your values.";
     reportBugBtn.dataset.description = "Help shape what comes next";
     settingsBtn.dataset.description = "Profile, custom fields, and feedback";
-    [leadBtn, detailsBtn, nonFinanceBtn, customFieldsBtn, reportBugBtn, settingsBtn].forEach(button => button.setAttribute("aria-label", button.textContent));
+    [leadBtn, detailsBtn, nonFinanceBtn, customizeBtn, customFieldsBtn, reportBugBtn, settingsBtn].forEach(button => button.setAttribute("aria-label", button.textContent));
     const paymentsBtn = document.createElement("button");
     paymentsBtn.type = "button";
     paymentsBtn.className = "fep-tool-button";
@@ -2419,6 +2468,7 @@
     paymentsBtn.disabled = !canUseHardcodedApiEndpoints();
     paymentsBtn.addEventListener("click", () => { closePopup(); globalThis.FepPaymentTools.open({projectId:getProjectId()}); });
 
+    if (globalThis.FepBuilder) mainView.appendChild(customizeBtn);
     mainView.appendChild(settingsBtn);
     const crumbleLink = document.createElement("a");
     crumbleLink.className = "fep-crumble-link";
@@ -2428,12 +2478,11 @@
     crumbleLink.setAttribute("aria-label", "Check out Crumble");
     const crumbleLabel = document.createElement("span");
     crumbleLabel.className = "fep-crumble-eyebrow";
-    crumbleLabel.textContent = "ALSO BY RAHUL";
+    crumbleLabel.textContent = "Also by Rahul:";
     const crumbleName = document.createElement("strong");
     crumbleName.textContent = "Crumble ↗";
-    const crumbleDescription = document.createElement("span");
-    crumbleDescription.textContent = "Auto-delete cookies. Keep browsing clean.";
-    crumbleLink.append(crumbleLabel, crumbleName, crumbleDescription);
+    crumbleLink.title = "Auto-delete cookies. Keep browsing clean.";
+    crumbleLink.append(crumbleLabel, crumbleName);
     mainView.appendChild(crumbleLink);
 
     // ── Settings view: Profile, custom fields, feedback, and stats (tucked behind one button to keep the
@@ -2457,8 +2506,9 @@
       "padding:0",
       "border:none",
       "background:transparent",
-      "color:#94a3b8",
-      "font-size:11px",
+      "color:#5f6268",
+      "font-size:12px",
+      "min-height:32px",
       "font-weight:600",
       "cursor:pointer",
       "text-decoration:underline"
@@ -2472,11 +2522,12 @@
     // lead/project, so records made by different people are easy to tell apart.
     const nameLabel = document.createElement("div");
     nameLabel.textContent = "Your Name";
-    nameLabel.style.cssText = "font-size:11px;font-weight:700;color:#94a3b8;padding:2px 2px 0;text-transform:uppercase;letter-spacing:.04em;";
+    nameLabel.className = "fep-section-label";
 
     const nameInput = document.createElement("input");
     nameInput.type = "text";
     nameInput.placeholder = "Enter your name";
+    nameInput.setAttribute("aria-label", "Your Name");
     nameInput.value = getUserName();
     nameInput.style.cssText = [
       "width:100%",
@@ -2508,7 +2559,7 @@
     // "today" rolls over to a fresh count automatically at midnight. ─────────
     const statsLabel = document.createElement("div");
     statsLabel.textContent = "Stats";
-    statsLabel.style.cssText = "font-size:11px;font-weight:700;color:#94a3b8;padding:4px 2px 0;text-transform:uppercase;letter-spacing:.04em;";
+    statsLabel.className = "fep-section-label";
 
     const statsToday = document.createElement("div");
     statsToday.className = "fep-stat-row";
@@ -2531,11 +2582,17 @@
     }
 
     settingsView.appendChild(backBtn);
+    const toolsLabel = document.createElement("div");
+    toolsLabel.className = "fep-section-label";
+    toolsLabel.textContent = "TOOLS";
+    settingsView.appendChild(toolsLabel);
     settingsView.appendChild(paymentsBtn);
     const requestsBtn = document.createElement("button");
     requestsBtn.type="button";
     requestsBtn.className="fep-tool-button";
     requestsBtn.textContent="Other cURLS";
+    requestsBtn.dataset.description="Edit and send saved requests";
+    requestsBtn.setAttribute("aria-label","Other cURLS");
     requestsBtn.addEventListener("click",()=>{closePopup();FepRequestTools.open();});
     settingsView.appendChild(requestsBtn);
     settingsView.appendChild(customFieldsBtn);
@@ -2566,6 +2623,7 @@
       mainView.style.display = "none";
       settingsView.style.display = "flex";
       positionPopup();
+      backBtn.focus();
     }
 
     settingsBtn.addEventListener("click", (e) => {
@@ -2577,6 +2635,7 @@
       e.stopPropagation();
       showMainView();
       positionPopup();
+      settingsBtn.focus();
     });
 
     // The "Add Lead" modal doesn't have a dedicated URL — it can be opened from
@@ -2599,6 +2658,19 @@
       if (h.includes("/ED/my-projects/project-details/")) return fillEDSystemInformation;
       return null;
     }
+
+    globalThis.FepBuilder?.configure({
+      environment: () => getApiEnvironment()?.name || (isLocalDevHost() ? "local" : "unknown"),
+      toast: showApiToast,
+      builtIns: () => {
+        const list = [], fn = getDetailsFn();
+        if (isLeadFormOpen()) list.push({ key: "lead", label: "Fill Lead", type: "lead", fn: fillLead });
+        if (fn) list.push({ key: "details", label: fn === fillPO ? "Finance" : "Auto Fill Details", type: "details", fn });
+        if (fn === fillPO) list.push({ key: "nonfinance", label: "Non Finance", type: "details", fn: () => fillPO({ financeMode: "none" }) });
+        return list;
+      },
+      runBuiltIn: (item) => runTrackedAutofill(item.type, item.fn)
+    });
 
     const panelSizeKey = "fep-tools-panel-size";
     let preferredSize = { width: 264, height: 354 };
@@ -2693,11 +2765,33 @@
       leadBtn.title         = leadReady ? "" : "Open the Add Lead form first";
 
       nonFinanceBtn.style.display = isGeneratePO ? "block" : "none";
+      fillHint.textContent = fn || leadReady ? "" : "Nothing to fill here. Open Add Lead or a supported form.";
+      fillHint.hidden = !fillHint.textContent;
+      flowList.replaceChildren();
+      const flows = globalThis.FepBuilder?.flowsForPage() || [];
+      if (flows.length) {
+        const label = document.createElement("div");
+        label.className = "fep-section-label";
+        label.textContent = "MY FLOWS";
+        flowList.appendChild(label);
+      }
+      for (const flow of flows) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "fep-tool-button";
+        button.dataset.description = "Run this flow";
+        button.style.cssText = base;
+        button.textContent = flow.name;
+        button.setAttribute("aria-label", flow.name);
+        button.addEventListener("click", (event) => { event.stopPropagation(); closePopup(); globalThis.FepBuilder.run(flow); });
+        flowList.appendChild(button);
+      }
       showMainView();
       applyPanelSize();
       popup.style.display = "flex";
       launcher.setAttribute("aria-expanded", "true");
       positionPopup();
+      (Array.from(popup.querySelectorAll(".fep-tool-button")).find((button) => !button.disabled && button.offsetParent) || popup).focus({ preventScroll: true });
     }
 
     function closePopup() {
@@ -2719,7 +2813,7 @@
     leadBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       closePopup();
-      runTrackedAutofill("lead", fillLead).finally(flashLauncherDone);
+      runAutofill("lead", fillLead);
     });
 
     detailsBtn.addEventListener("click", (e) => {
@@ -2727,13 +2821,13 @@
       const fn = getDetailsFn();
       if (!fn) return;
       closePopup();
-      runTrackedAutofill("details", fn).finally(flashLauncherDone);
+      runAutofill("details", fn);
     });
 
     nonFinanceBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       closePopup();
-      runTrackedAutofill("details", () => fillPO({ financeMode: "none" })).finally(flashLauncherDone);
+      runAutofill("details", () => fillPO({ financeMode: "none" }));
     });
 
     // Close when clicking outside
@@ -2743,12 +2837,40 @@
       }
     });
 
-    window.addEventListener("resize", () => { applyPanelSize(); if (popup.style.display !== "none") positionPopup(); });
+    window.addEventListener("resize", () => { applyLauncherPosition(); applyPanelSize(); if (popup.style.display !== "none") positionPopup(); });
 
     // ── Drag logic ───────────────────────────────────────────────────────────
     let dragging = false;
     let didMove  = false;
     let ox = 0, oy = 0; // cursor offset from launcher top-left
+
+    // The chosen place is remembered. It is clamped for display only, so a small
+    // window does not overwrite it.
+    const positionKey = "fep-launcher-position-v1";
+    let savedPosition = null;
+    function applyLauncherPosition() {
+      if (!savedPosition) return;
+      launcher.style.left = Math.max(0, Math.min(savedPosition.x, window.innerWidth - launcher.offsetWidth)) + "px";
+      launcher.style.top = Math.max(0, Math.min(savedPosition.y, window.innerHeight - launcher.offsetHeight)) + "px";
+      launcher.style.right = "auto";
+      launcher.style.bottom = "auto";
+      launcher.style.transform = "none";
+    }
+    function saveLauncherPosition() {
+      chrome.storage.local.set({ [positionKey]: savedPosition }).catch(error => console.warn(LOG_PREFIX, "Launcher position could not be saved", error));
+    }
+    chrome.storage.local.get(positionKey).then(result => {
+      const saved = result[positionKey];
+      if (savedPosition || !saved || !Number.isFinite(saved.x) || !Number.isFinite(saved.y)) return;
+      savedPosition = { x: saved.x, y: saved.y };
+      applyLauncherPosition();
+    }).catch(error => console.warn(LOG_PREFIX, "Launcher position could not be loaded", error));
+    launcher.addEventListener("dblclick", () => {
+      savedPosition = null;
+      Object.assign(launcher.style, { left: "50%", top: "auto", right: "auto", bottom: "20px", transform: "translateX(-50%)" });
+      saveLauncherPosition();
+      if (popup.style.display !== "none") positionPopup();
+    });
 
     launcher.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
@@ -2783,6 +2905,11 @@
     });
 
     document.addEventListener("mouseup", () => {
+      if (dragging && didMove) {
+        const r = launcher.getBoundingClientRect();
+        savedPosition = { x: Math.round(r.left), y: Math.round(r.top) };
+        saveLauncherPosition();
+      }
       if (dragging && !didMove) {
         // Pure click — toggle popup
         if (popup.style.display === "none") openPopup();
@@ -2846,6 +2973,9 @@
       return;
     }
 
+    // React can replace the button mid-request, so the guard lives on the function.
+    if (fillSiteSurveyForm.running) return;
+    fillSiteSurveyForm.running = true;
     const btn = document.getElementById(BUTTON_IDS.siteSurvey);
     if (btn) {
       btn.disabled = true;
@@ -2897,10 +3027,9 @@
       showApiToast("Site Survey error", false, err.message);
       console.error(LOG_PREFIX, "Fill Site Survey — ERROR", err);
     } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "Fill Site Survey Form";
-      }
+      fillSiteSurveyForm.running = false;
+      const current = document.getElementById(BUTTON_IDS.siteSurvey);
+      if (current) { current.disabled = false; current.textContent = "Fill Site Survey Form"; }
     }
   }
 
@@ -2957,6 +3086,9 @@
       return;
     }
 
+    // React can replace the button mid-request, so the guard lives on the function.
+    if (fillPreInstallForm.running) return;
+    fillPreInstallForm.running = true;
     const btn = document.getElementById(BUTTON_IDS.preInstall);
     if (btn) { btn.disabled = true; btn.textContent = "Processing…"; }
 
@@ -2985,9 +3117,9 @@
       });
 
       let data;
-      try { data = await res.json(); } catch (_) { data = {}; }
+      try { data = await res.json(); } catch (_) { throw new Error(`Unexpected response (HTTP ${res.status}). Check the installation record before trying again.`); }
 
-      if (res.ok && !data.errors) {
+      if (res.ok && data && !data.errors && !data.error && data.success !== false) {
         showApiToast("Pre-Install form submitted", true, extractApiMessage(data));
         console.log(LOG_PREFIX, "Pre-Install — SUCCESS", data);
       } else {
@@ -2998,7 +3130,9 @@
       showApiToast("Pre-Install form error", false, err.message);
       console.error(LOG_PREFIX, "Pre-Install — ERROR", err);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "Fill Pre Installation Form"; }
+      fillPreInstallForm.running = false;
+      const current = document.getElementById(BUTTON_IDS.preInstall);
+      if (current) { current.disabled = false; current.textContent = "Fill Pre Installation Form"; }
     }
   }
 
@@ -3008,6 +3142,9 @@
       return;
     }
 
+    // React can replace the button mid-request, so the guard lives on the function.
+    if (fillPostInstallForm.running) return;
+    fillPostInstallForm.running = true;
     const btn = document.getElementById(BUTTON_IDS.postInstall);
     if (btn) { btn.disabled = true; btn.textContent = "Processing…"; }
 
@@ -3036,9 +3173,9 @@
       });
 
       let data;
-      try { data = await res.json(); } catch (_) { data = {}; }
+      try { data = await res.json(); } catch (_) { throw new Error(`Unexpected response (HTTP ${res.status}). Check the installation record before trying again.`); }
 
-      if (res.ok && !data.errors) {
+      if (res.ok && data && !data.errors && !data.error && data.success !== false) {
         showApiToast("Post-Install form submitted", true, extractApiMessage(data));
         console.log(LOG_PREFIX, "Post-Install — SUCCESS", data);
       } else {
@@ -3049,7 +3186,9 @@
       showApiToast("Post-Install form error", false, err.message);
       console.error(LOG_PREFIX, "Post-Install — ERROR", err);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "Fill Post Installation Form"; }
+      fillPostInstallForm.running = false;
+      const current = document.getElementById(BUTTON_IDS.postInstall);
+      if (current) { current.disabled = false; current.textContent = "Fill Post Installation Form"; }
     }
   }
 
@@ -3148,6 +3287,7 @@
     }
 
     createLauncher();
+    globalThis.FepBuilder?.place();
   }
 
   async function fillOTPModal() {
@@ -3191,9 +3331,16 @@
     });
   }
 
+  // At most one pass per 100 ms. It is not restarted by later changes, so a busy
+  // page cannot postpone it forever.
+  let refreshTimer = null;
   const observer = new MutationObserver(() => {
-    createButtons();
-    watchOTPButton();
+    if (refreshTimer) return;
+    refreshTimer = window.setTimeout(() => {
+      refreshTimer = null;
+      createButtons();
+      watchOTPButton();
+    }, 100);
   });
 
   function start() {

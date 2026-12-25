@@ -55,7 +55,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const responseText = await response.text();
       let data;
       try { data = JSON.parse(responseText); } catch (_) { data = { message: responseText }; }
-      sendResponse({ ok: response.ok, status: response.status, data, text: responseText, elapsedMs: Date.now() - started });
+      const html = /^\s*<(?:!doctype|html)/i.test(responseText);
+      sendResponse({ ok: response.ok, status: response.status, html, data, text: responseText, elapsedMs: Date.now() - started });
     } catch (error) {
       sendResponse({ error: error.message });
     } finally { if (requestKey) paymentRequestsInFlight.delete(requestKey); }

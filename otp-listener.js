@@ -72,7 +72,7 @@
   window.addEventListener("message", function (e) {
     if (!e.data || !e.data.__fepOtp) return;
     const otp = e.data.__fepOtp;
-    console.log(LOG_PREFIX, "postMessage received, OTP:", otp);
+    console.log(LOG_PREFIX, "OTP received");
 
     let attempts = 0;
     const interval = setInterval(function () {
@@ -87,11 +87,11 @@
         clearInterval(interval);
         setReactValue(input, otp);
         input.focus();
-        showToast("OTP auto-filled: " + otp, true);
+        showToast("OTP auto-filled", true);
         console.log(LOG_PREFIX, "OTP filled into input:", input.placeholder || "(no placeholder)");
       } else if (attempts >= 20) {
         clearInterval(interval);
-        console.warn(LOG_PREFIX, "OTP input not found after 4s. OTP was:", otp);
+        console.warn(LOG_PREFIX, "OTP input not found after 4s");
         showToast("OTP captured (" + otp + "), but input field not found", false);
       }
     }, 200);

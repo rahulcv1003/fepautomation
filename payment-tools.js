@@ -128,9 +128,9 @@
     render();
   }
   function render() {
-    const {modal,el,input,select,button,status}=ui();
-    const body=modal("Payments","Your sample payment payload is filled in. Update the project, invoice, amounts, or other values as needed, then review and send. The environment controls the endpoint.");
-    el('style',`.payment-grid{display:block}.payment-grid label{margin-top:10px}.payment-grid input,.payment-grid select{font-size:12px}.payment-endpoint{font:11px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;background:#f0f1f2;border-radius:6px;padding:10px}.payment-response{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.6 ui-monospace,monospace;max-height:300px;overflow:auto;border:1px solid #dedfe2;padding:14px;border-radius:8px}details{margin-top:18px}summary{cursor:pointer;font-weight:550}h3{font-size:13px;margin:24px 0 6px}.payment-review{padding:14px;background:#f1f2f3;border-radius:8px} .payment-grid .null-value{color:#8b8d92}`,body);
+    const {modal,el,input,select,button,status,friendlyLabel}=ui();
+    const body=modal("Payments","Your sample payment payload is filled in. Update the project, invoice, amounts, or other values as needed, then review and send. The environment controls the endpoint.",{keepsDraft:true});
+    el('style',`.payment-actions{position:sticky;top:-33px;z-index:1;background:#fcfcfc;padding:10px 0;margin-top:6px}.payment-grid{display:block}.payment-grid label{margin-top:10px}.payment-grid input,.payment-grid select{font-size:12px}.payment-endpoint{font:11px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;background:#f0f1f2;border-radius:6px;padding:10px}.payment-response{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.6 ui-monospace,monospace;max-height:300px;overflow:auto;border:1px solid #dedfe2;padding:14px;border-radius:8px}details{margin-top:18px}summary{cursor:pointer;font-weight:550}h3{font-size:13px;margin:24px 0 6px}.payment-review{padding:14px;background:#f1f2f3;border-radius:8px} .payment-grid .null-value{color:#8b8d92}`,body);
     const importer=el('details',undefined,body);el('summary','Import from Postman cURL',importer);
     const curl=input('Postman cURL',importer,'','textarea');curl.placeholder="Paste curl --location 'https://…' --header … --data …";
     button('Import request',importer,()=>{const imported=importCurl(curl.value);draft=imported;render();status('Imported. Check the environment and edited values before sending.');},true);
@@ -153,6 +153,7 @@
         if(type==='null')value.placeholder='Not set';
         if(/(?:^|_)date$/.test(leaf.path.at(-1)) && leaf.value!==null)value.type='date';
       }
+      friendlyLabel(value,leaf.path.join('.'));
       rows.push({...leaf,input:value,type});
     }
     const read=(validatePayload=true)=>{
@@ -168,7 +169,7 @@
     button('Apply JSON',raw,()=>{draft={environment:environment.value,headers:Object.fromEntries(Object.entries(headerInputs).filter(([,node])=>node.value.trim()).map(([key,node])=>[key,node.value.trim()])),payload:validate(parseJson(json.value))};render();status('JSON applied. Review before sending.');},true);
     const exported=el('details',undefined,body);el('summary','Export cURL',exported);
     const exportText=input('Exported cURL',exported,'','textarea');exportText.readOnly=true;
-    const actions=el('div',undefined,body);actions.className='actions';
+    const actions=el('div',undefined);actions.className='actions payment-actions';body.insertBefore(actions,headers);
     button('Review payment request',actions,()=>{draft=read();review();});
     if(globalThis.FepRequestTools)button('Save for Pay Advance Payment',actions,async()=>{draft=read();await FepRequestTools.savePayment(draft);status('Saved for Pay Advance Payment. Project IDs follow the current page; other saved values are kept.');},true);
     button('Show cURL',actions,()=>{exportText.value=makeCurl(read());exported.open=true;status('cURL is ready to copy in Export cURL.');},true);
@@ -183,6 +184,8 @@
     const summary=el('div',undefined,body);summary.className='payment-review';
     el('strong',`${request.environment.toUpperCase()} · POST`,summary);
     el('p',endpoint(request.environment),summary);
+    const live=request.environment==='production';
+    if(live){summary.classList.add('live');el('p','Live data. This changes real project records.',summary);}
     el('p',`Proposal: ${request.payload.proposal_id} · Stage: ${request.payload.payment_stage}`,summary);
     el('p',`Invoice amount: ${request.payload.details.invoice_amount} · Paid: ${request.payload.details.paid_amount} · Due: ${request.payload.details.due_amount}`,summary);
     el('p',`Headers: Content-Type${Object.keys(request.headers).length?', '+Object.keys(request.headers).join(', '):''}`,summary);
@@ -198,11 +201,12 @@
         if(!result || result.error)throw new Error(result?.error || 'No response from the extension.');
         resultBox.textContent=`HTTP ${result.status}${result.elapsedMs!==undefined?' · '+result.elapsedMs+' ms':''}\n\n${result.text ?? JSON.stringify(result.data,null,2)}`;
         lastResponse={environment:request.environment,proposalId:request.payload.proposal_id,text:resultBox.textContent};
-        status(result.ok?'Request completed. Check the response and project record.':`Request returned HTTP ${result.status}. Read the response before changing and resending.`,!result.ok);
+        status(result.ok && result.html?'The server returned a web page instead of a payment response. Check the payment record before sending again.':result.ok?'Request completed. Check the response and project record.':`Request returned HTTP ${result.status}. Read the response before changing and resending.`,!result.ok || result.html);
         send.textContent='Request sent';send.dataset.sent='true';
       }catch(error){resultBox.textContent=error.message;lastResponse={environment:request.environment,proposalId:request.payload.proposal_id,text:'Outcome unknown: '+error.message};status('The outcome is unknown. Check the project’s payment record before sending again.',true);send.textContent='Check payment before retrying';send.dataset.sent='true';}
       finally{sending=false;back.disabled=false;}
     });
+    if(live)send.classList.add('danger');
   }
   globalThis.FepPaymentTools=Object.freeze({open,core:Object.freeze({sample:()=>initial({}).payload,endpoint,environmentFor,importCurl,makeCurl,parseJson,validate})});
 })();

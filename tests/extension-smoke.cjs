@@ -18,9 +18,9 @@ const vm=require('node:vm');
     const page=await context.newPage();page.setDefaultTimeout(8000);
     await page.route('https://uat-fep.freyrenergy.com/**',route=>route.fulfill({contentType:'text/html',body:'<h1>FEP test form</h1><label>Contact<input name="contact"></label><div><span>Project ID</span><span>1234567890</span></div><div id="paymentMethod"><div class="ant-card-body"><span>Advance amount: Rs. 15000</span></div></div>'}));
     await page.addInitScript(()=>{
-      localStorage.setItem('fep-master-last-seen-version',JSON.stringify('1.0.5'));
+      localStorage.setItem('fep-master-last-seen-version',JSON.stringify('1.1.0'));
       window.paymentCalls=[];
-      window.chrome={runtime:{getManifest:()=>({version:'1.0.5'}),sendMessage:async request=>{paymentCalls.push(request);return {ok:true,status:200,data:{success:true}};}},storage:{local:{
+      window.chrome={runtime:{getManifest:()=>({version:'1.1.0'}),sendMessage:async request=>{paymentCalls.push(request);return {ok:true,status:200,data:{success:true}};}},storage:{local:{
         get:async(keys,callback)=>{const result={};for(const key of Array.isArray(keys)?keys:[keys])result[key]=JSON.parse(localStorage.getItem(key)||'null');callback?.(result);return result;},
         set:async(data)=>{for(const [key,value] of Object.entries(data))localStorage.setItem(key,JSON.stringify(value));}
       }}};
@@ -104,12 +104,12 @@ const vm=require('node:vm');
     assert.equal(await page.getByRole('heading',{name:'Payments',exact:true}).count(),0,'One-click advance payment does not open editor');
     await page.locator('#fep-launcher').click();
     await page.getByRole('button',{name:'Settings',exact:true}).click();
-    await page.getByRole('button',{name:"What's New (v1.0.5)",exact:true}).click();
-    for(const title of ['One-click advance payments','Other cURLS','Updated installation forms']){
+    await page.getByRole('button',{name:"What's New (v1.1.0)",exact:true}).click();
+    for(const title of ['Customize any page','Build your own flows']){
       await page.locator('#fep-whats-new').getByText(title,{exact:true}).waitFor();
       await page.locator('#fep-whats-new').getByRole('button',{name:'Next',exact:true}).click();
     }
-    await page.locator('#fep-whats-new').getByText('Workspace fixes',{exact:true}).waitFor();
+    await page.locator('#fep-whats-new').getByText('Clearer results',{exact:true}).waitFor();
     await page.locator('#fep-whats-new').getByRole('button',{name:'Got it!',exact:true}).click();
     assert.equal(await page.locator('#fep-whats-new').count(),0);
     console.log('PASS: full content-script launcher integration, storage API integration, custom fill after reload, bug-report entry.');

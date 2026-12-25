@@ -42,7 +42,7 @@ const html=`<meta charset="utf-8"><style>body{font:13px Arial;padding:20px}.ant-
     if(input.id==='pan' && input.value && !/^[A-Z]{3}P[A-Z][1-9]\d{3}[A-Z]$/.test(input.value))input.value='';
     events.push(input.id+':'+input.value);
    });
-   const version='1.0.5';window.chrome={runtime:{getManifest:()=>({version})},storage:{local:{get:async(keys,callback)=>{const values={'fep-master-last-seen-version':version,'fep-custom-fields-v1':savedRules,'fep-crumble-promo-v1':{disabled:true}};callback?.(values);return values;},set:async()=>{}}}};
+   const version='1.1.0';window.chrome={runtime:{getManifest:()=>({version})},storage:{local:{get:async(keys,callback)=>{const values={'fep-master-last-seen-version':version,'fep-custom-fields-v1':savedRules,'fep-crumble-promo-v1':{disabled:true}};callback?.(values);return values;},set:async()=>{}}}};
   },{dropdownSource:dropdown.toString(),fieldsSource:fields.toString()});
   await page.addStyleTag({path:path.join(root,'ui.css')});
   for(const file of ['custom-tools.js','payment-tools.js','request-defaults.js','request-tools.js','content.js'])await page.addScriptTag({path:path.join(root,file)});
