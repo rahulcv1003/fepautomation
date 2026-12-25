@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "scripts": {
-    "test": "node tests/custom-tools.cjs && node tests/extension-smoke.cjs && node tests/numeric-fields.cjs && node tests/dropdown-fields.cjs && node tests/dependent-rules.cjs && node tests/payment-tools.cjs && node tests/request-tools.cjs && node tests/qc-form.cjs && node tests/request-workspace.cjs && node tests/site-survey.cjs && node tests/finance-applicant.cjs",
+    "test": "node tests/custom-tools.cjs && node tests/extension-smoke.cjs && node tests/numeric-fields.cjs && node tests/dropdown-fields.cjs && node tests/dependent-rules.cjs && node tests/payment-tools.cjs && node tests/request-tools.cjs && node tests/qc-form.cjs && node tests/request-workspace.cjs && node tests/site-survey.cjs && node tests/finance-applicant.cjs && node tests/builder-fields.cjs && node tests/builder-flows.cjs && node tests/builder-share.cjs && node tests/launcher-and-saved-fields.cjs && node tests/real-extension.cjs",
     "icons": "node generate-icons.cjs",
     "package": "node scripts/package.cjs",
     "check": "node scripts/check.cjs"

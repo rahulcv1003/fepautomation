@@ -4,7 +4,11 @@ FEP Master Autofill Suite runs on its configured FEP hosts and local development
 
 ## Stored in the browser
 
-The extension uses Chrome local extension storage for the profile name, autofill statistics, custom-field rules and their values, saved request templates and headers, dismissed release version, preferred panel size, and Crumble suggestion timing and opt-out. These are not automatically synchronized or sent to a separate analytics service. Removing the extension removes its extension-local data.
+The extension uses Chrome local extension storage for the profile name, autofill statistics, custom-field rules and their values, flows, launcher position, saved request templates and headers, dismissed release version, preferred panel size, and Crumble suggestion timing and opt-out. These are not automatically synchronized or sent to a separate analytics service. Removing the extension removes its extension-local data.
+
+## Export and import
+
+**Customize this page → Share** creates a file on your computer containing your saved fields, their values, and your flows. Nothing is uploaded. Review the file before sharing it. Imported files are read locally.
 
 ## Payment requests
 

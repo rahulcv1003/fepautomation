@@ -4,6 +4,18 @@ This document explains **what this Chrome extension does today and how it works*
 
 It reflects the code as of this writing. If behavior changes, update this file alongside the code.
 
+## Page builder and flows (1.1.0)
+
+- **Load order:** `custom-tools.js`, `builder.js`, `payment-tools.js`, `request-defaults.js`, `request-tools.js`, `content.js`. `content.js` calls `FepBuilder?.…`, so it still works without the builder.
+- **Field settings** are ordinary rules in `fep-custom-fields-v1`. An optional `mode` extends them: absent means "use `value`" (the original format), `skip` leaves the field alone, `generate` computes a value from `generate` at fill time, once per run.
+- **Engine:** every built-in helper calls `FepCustomTools.beforeField(element)` before filling. It returns `true` when a rule has handled, or deliberately skipped, the field. New built-in steps must make the same call. A rule targets one occurrence of a repeated label, or a whole radio group.
+- **End of a run:** `finishAutofill()` fills remaining rules and returns the names of those whose fields are absent. A field that is present but rejects its value stops the run.
+- **`runTrackedAutofill`** returns `{ok, error, fields, missing, skipped}`; `runAutofill` presents it. Flows use the first directly, so they stop when a built-in step fails.
+- **Flows** are stored in `fep-flows-v1` and cached in memory. `place()` runs from the throttled MutationObserver. Page buttons live in shadow roots, so built-in steps that find buttons by text never see them. One lock covers built-in runs, single tests, and flows.
+- **Limits by design:** no conditions, no custom JavaScript, and no unattended payment or API steps. The extension's own buttons cannot be chosen as click steps.
+- **Imports** are rebuilt from an allowlist of properties, given new IDs, and turned off.
+- **Other keys:** `fep-customizations-paused-v1`, `fep-launcher-position-v1`.
+
 ## Request templates (October 2026)
 
 December 2026 survey fix: the inline Site Survey action and workspace review now both use the environment's newer FEP API host for `/api/v1/graphql`. The survey default is taken from the supplied December 10 cURL. Only project ID and project size are placeholder values; date, coordinates, fields, and media stay as supplied. Existing saved overrides still take priority. `tests/site-survey.cjs` compares the complete outgoing payload to the supplied fixture, exercises both entry points across all four environments, and checks override/reset and failure handling using simulated requests.
@@ -40,14 +52,15 @@ This is a **testing/QA productivity tool**, not customer-facing. Every value it 
 | File | Role |
 |---|---|
 | `manifest.json` | Manifest V3 config. Declares two content scripts and the host permissions. |
-| `content.js` | **Everything lives here.** One big IIFE: form-filling logic, injected buttons, floating launcher UI, OTP handling, stats tracking. ~2,400 lines. |
+| `content.js` | Built-in form filling, injected buttons, the launcher and panel, and stats. |
 | `interceptor.js` | Injected only on login pages, in the page's own JS context (`world: "MAIN"`), before any site code runs. Watches network traffic for the OTP value. |
-| `background.js` | Service worker required by Manifest V3. Currently an empty stub — does nothing. |
-| `generate-icons.html` / `generate-icons.js` | Standalone dev tool to (re)generate the extension icons. Not loaded at runtime. |
+| `background.js` | Service worker. Validates and relays payment requests to the allowlisted API hosts. |
+| `custom-tools.js` | Saved field rules, element picker, fill engine, and shared dialogs. |
+| `builder.js` | Page builder drawer, flows, page buttons, and import/export. |
+| `payment-tools.js`, `request-tools.js`, `request-defaults.js` | Payment editor and saved request templates. |
+| `generate-icons.cjs` | Regenerates the PNG icons from `icons/mark.svg`. Not loaded at runtime. |
 | `icons/` | Extension icon PNGs. |
-| `README.md` | Install/load instructions. **Out of date** — describes only 3 buttons (Lead/Proposal/PO); the extension now supports many more pages and features. Should be refreshed or pointed at this document. |
-
-There is also a `fepautomation/` subfolder in this repo — a nested, independent git repository that historically lagged behind these root files. It has been manually synced to match the root files as of this writing; it is **not** auto-synced, so future changes to the root files must be copied there again by hand if that copy needs to stay current.
+| `README.md` | User guide and install instructions. |
 
 ### How the two content scripts are wired (`manifest.json`)
 

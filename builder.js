@@ -120,11 +120,16 @@
       await pause(150, flow);
     }
   }
+  // Only the page counts. The extension's own messages can repeat the awaited text.
+  function pageText() {
+    return Array.from(document.body.children).filter(node => !node.matches('[data-fep-tools], [id^="fep-"]'))
+      .map(node => node.innerText || "").join(" ").replace(/\s+/g, " ").toLowerCase();
+  }
   async function runStep(step, flow, run) {
     if (step.type === "wait") {
       if (!step.appear) { await pause(step.seconds * 1000, flow); return; }
       const wanted = step.appear.toLowerCase(), until = performance.now() + 30000;
-      while (!document.body.innerText.replace(/\s+/g, " ").toLowerCase().includes(wanted)) {
+      while (!pageText().includes(wanted)) {
         if (performance.now() >= until) throw new Error("It did not appear within 30 seconds.");
         await pause(200, flow);
       }
@@ -238,7 +243,13 @@ ol.steps{list-style:none;margin:0;padding:0}.step-head{display:flex;gap:8px;alig
     if (quiet) node.className = "quiet";
     node.addEventListener("click", async () => {
       node.disabled = true;
-      try { await action(); } catch (error) { say(engine.friendlyError(error), true); } finally { node.disabled = false; }
+      try { await action(); } catch (error) { say(engine.friendlyError(error), true); } finally {
+        node.disabled = false;
+        // Disabling a button drops keyboard focus to the page, so Escape would stop working here.
+        if (drawer && !drawer.picking && !drawer.root.activeElement && document.activeElement === document.body) {
+          (node.isConnected ? node : drawer.tabs[drawer.tab])?.focus();
+        }
+      }
     });
     return node;
   }
@@ -502,7 +513,7 @@ ol.steps{list-style:none;margin:0;padding:0}.step-head{display:flex;gap:8px;alig
         const { mode, radio, ...rest } = editor.read();
         if (mode === "builtin") return null;
         if (!row.element.isConnected) throw new Error("The page changed. Close this field and open it again.");
-        const next = { ...(rule || {}), id: rule?.id || crypto.randomUUID(), name: rule?.name || row.label, ...scope(), enabled: true, locator: radio ? engine.describe(radio) : rule && row.type !== "radio" ? rule.locator : engine.describe(row.element), ...rest };
+        const next = { ...(rule || {}), id: rule?.id || crypto.randomUUID(), name: rule?.name || row.label, ...scope(), enabled: true, locator: radio ? engine.describe(radio) : rule && row.type !== "radio" && engine.probe(rule).element === row.element ? rule.locator : engine.describe(row.element), ...rest };
         delete next.mode; if (mode !== "generate") delete next.generate; if (mode !== "value") next.mode = mode;
         return next;
       };

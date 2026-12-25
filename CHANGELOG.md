@@ -1,14 +1,30 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 — 25 December 2026
 
-- Finance autofill selects a different loan applicant and an available relationship before filling dependent fields.
-- Each Finance run generates a fresh applicant name, a mobile starting with 4 or 5, a PAN in the expected format, and a unique test email. Applicant mobile uses its own field rather than the customer's input.
+### New
+- **Customize this page:** see every field on the page and choose built-in behaviour, your own value, a generated value, or leave it alone.
+- **Flows:** build a list of steps (fill, click, wait, built-in autofill) and run it from the panel or from a button you add to the page.
+- **Share:** export your saved fields and flows, and import a colleague's. Imported items start turned off.
+- Pause all customizations without deleting them, and stop a run midway.
+- Finance autofill selects a different loan applicant and an available relationship, then generates a fresh name, mobile, PAN, and email on each run.
 
-- Updated the Site Survey default to the supplied cURL, keeping the current page's project ID and system size.
-- Routed both the survey button and Other cURLS survey requests to the correct FEP API host in each environment.
-- Survey failures and invalid responses no longer appear as successful submissions.
-- Fixed Other cURLS review on project pages without a payment section.
+### Improved
+- Autofill reports how many fields it handled. Problems stay on screen until dismissed.
+- Production requests are marked in red before sending.
+- Larger text and buttons, stronger contrast, clearer request field names, and search in saved fields.
+- The launcher remembers where you put it. Reset it in Settings.
+- Escape or a click outside no longer discards text you typed in a dialog.
+
+### Fixed
+- Pre and Post Installation no longer report success when the server returns an error page or an empty reply. Advance payment no longer reports success for a web page.
+- Site Survey uses the updated default request and the correct API host in each environment, and its failures are no longer shown as successful.
+- Clicking an installation or survey button again while its request is running no longer sends it twice.
+- Proposal autofill now clicks the Flat Roof card itself.
+- Saving a value for one of several fields with the same label no longer leaves the others empty.
+- A saved field that is not on the current page no longer stops the fields after it.
+- A saved radio choice is no longer overwritten by the built-in one.
+- The login code is no longer written to the browser console.
 
 ## 1.0.5 — 1 November 2026
 

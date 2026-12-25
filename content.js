@@ -396,7 +396,6 @@
     card.appendChild(buttonRow);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
-    buttonRow.lastElementChild.focus();
   }
 
   // Called once per page load; only actually shows the card the first time
@@ -2290,7 +2289,7 @@
     // ── Pill button ──────────────────────────────────────────────────────────
     const launcher = document.createElement("div");
     launcher.id = "fep-launcher";
-    launcher.title = "FEP Autofill. Drag to move; double-click to reset its place.";
+    launcher.title = "FEP Autofill";
     launcher.style.cssText = [
       "position:fixed",
       "bottom:20px",
@@ -2603,6 +2602,11 @@
     settingsView.appendChild(statsToday);
     settingsView.appendChild(statsLifetime);
     settingsView.appendChild(statsBreakdown);
+    const resetPositionLink = document.createElement("button");
+    resetPositionLink.type = "button";
+    resetPositionLink.textContent = "Reset launcher position";
+    resetPositionLink.style.cssText = whatsNewLink.style.cssText;
+    settingsView.appendChild(resetPositionLink);
     settingsView.appendChild(whatsNewLink);
 
     popup.setAttribute("role", "dialog");
@@ -2791,7 +2795,6 @@
       popup.style.display = "flex";
       launcher.setAttribute("aria-expanded", "true");
       positionPopup();
-      (Array.from(popup.querySelectorAll(".fep-tool-button")).find((button) => !button.disabled && button.offsetParent) || popup).focus({ preventScroll: true });
     }
 
     function closePopup() {
@@ -2800,6 +2803,12 @@
     }
 
     launcher.addEventListener("keydown", (event) => {
+      // The panel sits before the launcher in the page, so Tab would skip it. Focus is
+      // never moved on opening: a second Enter must close the panel, not start a fill.
+      if (event.key === "Tab" && !event.shiftKey && popup.style.display !== "none") {
+        const first = Array.from(popup.querySelectorAll(".fep-tool-button")).find((button) => !button.disabled && button.offsetParent);
+        if (first) { event.preventDefault(); first.focus(); }
+      }
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         if (popup.style.display === "none") openPopup(); else closePopup();
@@ -2857,7 +2866,9 @@
       launcher.style.transform = "none";
     }
     function saveLauncherPosition() {
-      chrome.storage.local.set({ [positionKey]: savedPosition }).catch(error => console.warn(LOG_PREFIX, "Launcher position could not be saved", error));
+      // After an extension update this call throws instead of rejecting.
+      try { chrome.storage.local.set({ [positionKey]: savedPosition }).catch(error => console.warn(LOG_PREFIX, "Launcher position could not be saved", error)); }
+      catch (error) { console.warn(LOG_PREFIX, "Launcher position could not be saved", error); }
     }
     chrome.storage.local.get(positionKey).then(result => {
       const saved = result[positionKey];
@@ -2865,11 +2876,12 @@
       savedPosition = { x: saved.x, y: saved.y };
       applyLauncherPosition();
     }).catch(error => console.warn(LOG_PREFIX, "Launcher position could not be loaded", error));
-    launcher.addEventListener("dblclick", () => {
+    resetPositionLink.addEventListener("click", (event) => {
+      event.stopPropagation();
       savedPosition = null;
       Object.assign(launcher.style, { left: "50%", top: "auto", right: "auto", bottom: "20px", transform: "translateX(-50%)" });
       saveLauncherPosition();
-      if (popup.style.display !== "none") positionPopup();
+      positionPopup();
     });
 
     launcher.addEventListener("mousedown", (e) => {
@@ -2905,17 +2917,18 @@
     });
 
     document.addEventListener("mouseup", () => {
-      if (dragging && didMove) {
-        const r = launcher.getBoundingClientRect();
-        savedPosition = { x: Math.round(r.left), y: Math.round(r.top) };
+      const wasDragging = dragging;
+      dragging = false;
+      if (wasDragging && didMove) {
+        // Read the target position; the visible one may still be easing into place.
+        savedPosition = { x: Math.round(parseFloat(launcher.style.left)), y: Math.round(parseFloat(launcher.style.top)) };
         saveLauncherPosition();
       }
-      if (dragging && !didMove) {
+      if (wasDragging && !didMove) {
         // Pure click — toggle popup
         if (popup.style.display === "none") openPopup();
         else closePopup();
       }
-      dragging = false;
     });
   }
 

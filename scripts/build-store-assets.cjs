@@ -25,12 +25,12 @@ const specs=[
   const page=await browser.newPage({viewport:{width:1000,height:740}});page.setDefaultTimeout(8000);
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:fixture}));
-  await page.addInitScript(()=>{
-   localStorage.setItem('fep-master-last-seen-version','"1.0.5"');
+  await page.addInitScript(version=>{
+   localStorage.setItem('fep-master-last-seen-version',JSON.stringify(version));
    localStorage.setItem('fep-crumble-promo-v1',JSON.stringify({disabled:true}));
-   window.chrome={runtime:{getManifest:()=>({version:'1.0.5'}),sendMessage:async()=>{throw Error('Store capture must never submit requests');}},storage:{local:{get:async(keys,callback)=>{const result={};for(const key of Array.isArray(keys)?keys:[keys])result[key]=JSON.parse(localStorage.getItem(key)||'null');callback?.(result);return result;},set:async data=>{for(const [key,value]of Object.entries(data))localStorage.setItem(key,JSON.stringify(value));}}}};
-  });
-  const inject=async()=>{await page.addStyleTag({path:path.join(root,'ui.css')});for(const file of ['custom-tools.js','payment-tools.js','request-defaults.js','request-tools.js','content.js'])await page.addScriptTag({path:path.join(root,file)});};
+   window.chrome={runtime:{getManifest:()=>({version}),sendMessage:async()=>{throw Error('Store capture must never submit requests');}},storage:{local:{get:async(keys,callback)=>{const result={};for(const key of Array.isArray(keys)?keys:[keys])result[key]=JSON.parse(localStorage.getItem(key)||'null');callback?.(result);return result;},set:async data=>{for(const [key,value]of Object.entries(data))localStorage.setItem(key,JSON.stringify(value));}}}};
+  },version);
+  const inject=async()=>{await page.addStyleTag({path:path.join(root,'ui.css')});for(const file of ['custom-tools.js','builder.js','payment-tools.js','request-defaults.js','request-tools.js','content.js'])await page.addScriptTag({path:path.join(root,file)});};
   await page.goto('https://uat-fep.freyrenergy.com/SALES/my-projects/project-details/create-proposal/000000000000000000000001');await inject();
   await page.locator('#fep-launcher').waitFor();
   // Reposition through the launcher's existing drag gesture.

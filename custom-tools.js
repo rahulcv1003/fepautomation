@@ -23,7 +23,9 @@
   function wellFormed(rule) {
     return !!rule && typeof rule === "object" &&
       ["id", "name", "host", "path"].every(key => typeof rule[key] === "string") &&
-      !!rule.locator && ["kind", "value", "type"].every(key => typeof rule.locator[key] === "string");
+      !!rule.locator && ["kind", "value", "type"].every(key => typeof rule.locator[key] === "string") &&
+      Number.isInteger(rule.locator.count) && Number.isInteger(rule.locator.occurrence) &&
+      (rule.mode !== "generate" || ["name", "mobile", "email", "pan", "number", "date", "text", "first", "last", "random"].includes(rule.generate?.kind));
   }
   async function rules() {
     const result = await chrome.storage.local.get(KEY);
@@ -50,10 +52,16 @@
       const rule = items.find(item => item.id === id);
       if (!rule) throw new Error("This saved field no longer exists.");
       const twin = enabled && items.find(item => item.id !== id && item.enabled && item.path === rule.path &&
-        (item.host === rule.host || item.host === "*" || rule.host === "*") && sameLocator(item.locator, rule.locator));
+        (item.host === rule.host || item.host === "*" || rule.host === "*") &&
+        (sameLocator(item.locator, rule.locator) || sameTarget(item, rule)));
       if (twin) throw new Error(`“${twin.name}” is already on for this field. Turn it off first.`);
       return items.map(item => item.id === id ? { ...item, enabled } : item);
     });
+  }
+  // Two saved fields can reach one control, or one radio group, in different ways.
+  function sameTarget(a, b) {
+    const first = probe(a).element, second = probe(b).element;
+    return !!first && !!second && (first === second || sameRadioGroup(first, second));
   }
   function sameLocator(a, b) {
     return a.kind === b.kind && a.value === b.value && a.type === b.type && a.occurrence === b.occurrence;
@@ -151,6 +159,8 @@
     // A changed match count is reported when the rule is applied, never guessed around.
     if (found.length !== rule.locator.count) return found.includes(field);
     const element = found[rule.locator.occurrence];
+    // Radios with neither a name nor a group can only be tied together by their shared label.
+    if (rule.locator.type === "radio" && found.includes(field) && !field.name && !field.closest(".ant-radio-group")) return true;
     return !!element && (element === field || sameRadioGroup(element, field));
   }
 
@@ -373,7 +383,8 @@
   // Escape and backdrop clicks are easy to trigger by accident, so they never drop typed values.
   function dismiss() {
     if (!dirty) { close(); return; }
-    if (panel.querySelector(".discard")) return;
+    const open = panel.querySelector(".discard");
+    if (open) { open.remove(); return; }
     const bar = el("div", undefined, panel.querySelector(".card")); bar.className = "discard"; bar.setAttribute("role", "alert");
     el("span", "Discard your changes?", bar);
     button("Discard", bar, () => close());
@@ -539,12 +550,11 @@
       const paused=await isPaused();
       const applicable=(await activeRules()).filter(rule=>rule.mode!=="skip");
       const results=[], waiting=[...applicable];
-      // Page order, re-checked every time: filling a parent can reveal or reload the fields after it.
+      // Saved order, except that a field which is not ready yet lets the others go first.
       for(let patience=6;waiting.length;){
-        const ready=waiting.map(rule=>({rule,element:probe(rule).element})).filter(item=>item.element)
-          .sort((a,b)=>a.element===b.element?0:a.element.compareDocumentPosition(b.element)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
-        if(!ready.length && results.length && patience-->0){await wait(200);continue;}
-        const rule=ready[0]?.rule || waiting[0];
+        const ready=waiting.find(rule=>probe(rule).element);
+        if(!ready && results.length && patience-->0){await wait(200);continue;}
+        const rule=ready || waiting[0];
         waiting.splice(waiting.indexOf(rule),1);
         try{await fill(rule);results.push({name:rule.name,ok:true});}catch(error){results.push({name:rule.name,ok:false,error:error.message});}
       }
@@ -600,18 +610,18 @@
     if (!autofillSession) return;
     // Only new fields after the final built-in step remain. Fields overridden
     // during the workflow are never replayed here.
-    const missing = [];
+    let patience = 3;
     for (;;) {
       checkStop();
-      const remaining = autofillSession.rules.filter(rule => rule.mode !== "skip" && !autofillSession.applied.has(rule.id) && !missing.includes(rule.name));
-      if (!remaining.length) break;
-      const rule = remaining[0];
-      // A field this run never showed (for example finance-only) is reported, not treated as a failure.
-      if (probe(rule).missing) { missing.push(rule.name); continue; }
-      await applyRule(rule);
-      autofillSession.inserted += 1;
+      const remaining = autofillSession.rules.filter(rule => rule.mode !== "skip" && !autofillSession.applied.has(rule.id));
+      if (!remaining.length) return { missing: [] };
+      const rule = remaining.find(item => !probe(item).missing);
+      if (rule) { await applyRule(rule); autofillSession.inserted += 1; continue; }
+      // A field filled just now may still be revealing the next one.
+      if (autofillSession.inserted && patience-- > 0) { await wait(150); continue; }
+      // Fields this run never showed (for example finance-only) are reported, not treated as a failure.
+      return { missing: remaining.map(item => item.name) };
     }
-    return { missing };
   }
   function endAutofill() {
     const ended = autofillSession;
