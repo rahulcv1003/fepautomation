@@ -1,98 +1,206 @@
 (function(){
 "use strict";
 globalThis.FepRequestDefaults = Object.freeze({
-"survey": {title:"Site Survey", payload:{
-        query: `mutation ($project: String!, $surveyDetails: JSON, $stage: Int, $roofDetailsData: [JSON], $electricityDetails: JSON, $media: JSON) {
-      saveSurvey (project: $project, surveyDetails: $surveyDetails, stage: $stage, roofDetailsData: $roofDetailsData, electricityDetails: $electricityDetails, media: $media) {
-    message
-  }
-    }`,
-        variables: {
-          project: "{{projectId}}",
-          surveyDetails: {
-            dateOfSurvey: "2025-06-17",
-            siteSurveyBy: "699c1a3c197c74dadc556b36",
-            surveyMobileNumber: "6546565655",
-            surveyName: "test site eng",
-            surveyEmail: "testtilicho_se@tilicho.in",
-            customerName: "Testing sridhar warr 06-07-2026",
-            projectSize: { projectSize: "{{projectSize}}" },
-            customerMobileNumber: "7997714333",
-            customerEmail: "csssrh@freyr.in",
-            customerAddress: "Boduvalasa, Visakhapatanam, Anakapalle Division, Andhra Pradesh",
-            latitude: "{{latitude}}",
-            longitude: "{{longitude}}"
+"survey": {
+  "title": "Site Survey",
+  "payload": {
+    "query": "mutation ($project: String!, $surveyDetails: JSON, $stage: Int, $roofDetailsData: [JSON], $electricityDetails: JSON, $media: JSON) {\n    saveSurvey (project: $project, surveyDetails: $surveyDetails, stage: $stage, roofDetailsData: $roofDetailsData, electricityDetails: $electricityDetails, media: $media) {\n        message\n    }\n}",
+    "variables": {
+      "project": "{{projectId}}",
+      "surveyDetails": {
+        "dateOfSurvey": "2026-10-29",
+        "siteSurveyBy": "699c1a3c197c74dadc556b36",
+        "surveyMobileNumber": "6546565655",
+        "surveyName": "TEST SE4",
+        "surveyEmail": "testse4@tilicho.in",
+        "customerName": "Teest Sridhar mUbXG",
+        "projectSize": {
+          "projectSize": "{{projectSize}}"
+        },
+        "customerMobileNumber": "7997714333",
+        "customerEmail": "csssrh@freyr.in",
+        "customerAddress": "Boduvalasa, Visakhapatanam, Anakapalle Division, Andhra Pradesh",
+        "latitude": 17.760876,
+        "longitude": 83.223027
+      },
+      "stage": 4,
+      "roofDetailsData": [
+        {
+          "roofDetails": "RCC",
+          "accessToRoofRCC": "Yes",
+          "isDrillingUpto2InchesAllowedRCC": "Yes",
+          "slabThicknessRCC": {
+            "slabThicknessRCC": 11
           },
-          stage: 4,
-          roofDetailsData: [
+          "parapetWallWidthRCC": {
+            "parapetWallWidthRCC": 1
+          },
+          "parapetWallheightRCC": {
+            "parapetWallheightRCC": 1
+          },
+          "isWaterProofileAvailableOnRoofSlabRCC": "Yes",
+          "metionTheAdjustableOrRemobaleObjectsForInstallationRCC": "11",
+          "additionalInformationRCC": "11",
+          "dimensionForEachRoofRCC": [
             {
-              roofDetails: "RCC",
-              accessToRoofRCC: "Yes",
-              isDrillingUpto2InchesAllowedRCC: "Yes",
-              slabThicknessRCC: { slabThicknessRCC: 11 },
-              parapetWallWidthRCC: { parapetWallWidthRCC: 1 },
-              parapetWallheightRCC: { parapetWallheightRCC: 1 },
-              isWaterProofileAvailableOnRoofSlabRCC: "Yes",
-              metionTheAdjustableOrRemobaleObjectsForInstallationRCC: "11",
-              additionalInformationRCC: "11",
-              dimensionForEachRoofRCC: [
-                { areaName: "11", length: { reading1: 11 }, height: { reading3: 11 }, width: { reading2: 8 } }
-              ],
-              ageOfTheBuildingRCC: { ageOfTheBuildingRCC: 11 },
-              areThereAnyPreExistingWaterLeakagesFromTheRoofRCC: "11",
-              distanceOfWaterSourceFromRoofRCC: { distanceOfWaterSourceFromRoofRCC: 11 },
-              waterSourceOnRoofRCC: "Yes",
-              motorAvailabilityRCC: "Yes"
+              "areaName": "11",
+              "length": {
+                "reading1": 11
+              },
+              "height": {
+                "reading3": 11
+              },
+              "width": {
+                "reading2": 8
+              }
             }
           ],
-          electricityDetails: {
-            contractLoadLessThan20: { contractLoadLessThan20: 11 },
-            acCountLessThan20: { acCountLessThan20: 11 },
-            geyserCountLessThan20: { geyserCountLessThan20: 11 },
-            transformerCapacityLessThan20: { transformerCapacityLessThan20: 11 },
-            cableLengthBetweenInterverterAndTerminationPointLessThan20: { cableLengthBetweenInterverterAndTerminationPointLessThan20: 10 },
-            cableLengthBetweenSolarModuleAndInterverterLessThan20: { cableLengthBetweenSolarModuleAndInterverterLessThan20: 11 },
-            cableLengthBetweenInverterAndEarthingAreaLessThan20: { cableLengthBetweenInverterAndEarthingAreaLessThan20: 11 },
-            cableLengthBetweenSolarModuleAndEarthingAreaLessThan20: { cableLengthBetweenSolarModuleAndEarthingAreaLessThan20: 11 },
-            cableLengthBetweenPowerSocketAndMotorLessThan20: { cableLengthBetweenPowerSocketAndMotorLessThan20: 11 },
-            typeOFAreaForEarthingLessThan20: "Loose soil",
-            doestheClientHasAnLTPanelLessThan20: [
-              {
-                doestheClientHasAnLTPanelLessThan20: "YES",
-                lengthOfLTPanelLessThan20: { lengthOfLTPanelLessThan20: 11 },
-                widthOfLTPanelLessThan20: { widthOfLTPanelLessThan20: 11 },
-                heightOfLTPanelLessThan20: { heightOfLTPanelLessThan20: 7 }
-              }
-            ],
-            powerSocketInBetweenLTPanelAndSolarLocationLessThan20: "Yes",
-            doesTheWifiHasFullStrengthNearTheLTPanelLessThan20: "Yes",
-            nameOfBroadbandProviderLessThan20: "11",
-            mcbRatingLessThan20: { mcbRatingLessThan20: 11 },
-            wifiAvailabilityLessThan20: "Yes",
-            wifiServiceProviderLessThan20: "Jio",
-            wifiFrequencyBandLessThan20: "5Ghz Only",
-            routerImageLessThan20: [
-              {
-                name: "Screenshot 2025-06-17 at 3.02.23 PM.png",
-                type: "image/png",
-                content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/e155ca22-5928-4ffb-8219-e4575688fdb8_Screenshot-2025-06-17-at-3.02.23-PM1750152745653.png"
-              }
-            ]
+          "ageOfTheBuildingRCC": {
+            "ageOfTheBuildingRCC": 11
           },
-          media: {
-            entireRoofLessThan20: [{ name: "Screenshot 2025-06-17 at 3.02.34 PM.png", type: "image/png", content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/2aef6589-be6d-471d-bcbd-e11a855475c7_Screenshot-2025-06-17-at-3.02.34-PM1750152755451.png" }],
-            mapMarkingLessThan20: [{ name: "Screenshot 2025-06-17 at 3.02.39 PM.png", type: "image/png", content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/6caa7b57-e7a9-4b90-9b28-dd61b9e0e24a_Screenshot-2025-06-17-at-3.02.39-PM1750152760245.png" }],
-            meterPhotoLessThan20: [{ name: "Screenshot 2025-06-17 at 3.02.41 PM.png", type: "image/png", content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/627db4df-7bd9-4e9b-a343-99ee4e7eec23_Screenshot-2025-06-17-at-3.02.41-PM1750152762307.png" }],
-            handSketchLessThan20: [{ name: "Screenshot 2025-06-17 at 3.02.43 PM.png", type: "image/png", content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/78c0b01b-ef72-4194-a9f1-8bdba79631bd_Screenshot-2025-06-17-at-3.02.43-PM1750152764630.png" }],
-            powerBillLessThan20: [{ name: "Screenshot 2025-06-17 at 3.02.46 PM.png", type: "image/png", content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/0dd846af-f162-4fa4-a3fa-b88ecf36b207_Screenshot-2025-06-17-at-3.02.46-PM1750152767134.png" }],
-            inverterMountingLessThan20: [{ name: "Screenshot 2025-06-17 at 3.02.48 PM.png", type: "image/png", content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/12998292-740a-4077-b04b-0e7329c87d84_Screenshot-2025-06-17-at-3.02.48-PM1750152769323.png" }],
-            earthingAreaLessThan20: [{ name: "Screenshot 2025-06-17 at 3.02.50 PM.png", type: "image/png", content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/081725b2-aad2-4b11-ada0-6e34212e63c3_Screenshot-2025-06-17-at-3.02.50-PM1750152771788.png" }],
-            lthtPanelNameplateLessThan20: [{ name: "Screenshot 2025-06-17 at 3.02.53 PM.png", type: "image/png", content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/254bfba2-2b12-4d1b-be23-acd95012d12b_Screenshot-2025-06-17-at-3.02.53-PM1750152774024.png" }],
-            designatedMaterialDeliveryAreaImageLessThan20: [{ name: "Screenshot 2025-06-17 at 3.02.53 PM.png", type: "image/png", content: "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/254bfba2-2b12-4d1b-be23-acd95012d12b_Screenshot-2025-06-17-at-3.02.53-PM1750152774024.png" }],
-            designatedMaterialDeliveryAreaVideoLessThan20: [{ name: "6f247569-f958-4331-8682-6db340204ae5-100029566417792021198641783277877766.mp4", type: "video/mp4", content: "https://freyr-energy-media-prod.s3.ap-south-1.amazonaws.com/survey/f403ff71-d0f6-42e3-b032-54fb09371232_10005045571783257192417.mp4" }]
-          }
+          "areThereAnyPreExistingWaterLeakagesFromTheRoofRCC": "11",
+          "distanceOfWaterSourceFromRoofRCC": {
+            "distanceOfWaterSourceFromRoofRCC": 11
+          },
+          "waterSourceOnRoofRCC": "Yes",
+          "motorAvailabilityRCC": "Yes"
         }
-      }},
+      ],
+      "electricityDetails": {
+        "contractLoadLessThan20": {
+          "contractLoadLessThan20": 11
+        },
+        "acCountLessThan20": {
+          "acCountLessThan20": 11
+        },
+        "geyserCountLessThan20": {
+          "geyserCountLessThan20": 11
+        },
+        "transformerCapacityLessThan20": {
+          "transformerCapacityLessThan20": 11
+        },
+        "cableLengthBetweenInterverterAndTerminationPointLessThan20": {
+          "cableLengthBetweenInterverterAndTerminationPointLessThan20": 10
+        },
+        "cableLengthBetweenSolarModuleAndInterverterLessThan20": {
+          "cableLengthBetweenSolarModuleAndInterverterLessThan20": 11
+        },
+        "cableLengthBetweenInverterAndEarthingAreaLessThan20": {
+          "cableLengthBetweenInverterAndEarthingAreaLessThan20": 11
+        },
+        "cableLengthBetweenSolarModuleAndEarthingAreaLessThan20": {
+          "cableLengthBetweenSolarModuleAndEarthingAreaLessThan20": 11
+        },
+        "cableLengthBetweenPowerSocketAndMotorLessThan20": {
+          "cableLengthBetweenPowerSocketAndMotorLessThan20": 11
+        },
+        "typeOFAreaForEarthingLessThan20": "Loose soil",
+        "doestheClientHasAnLTPanelLessThan20": [
+          {
+            "doestheClientHasAnLTPanelLessThan20": "YES",
+            "lengthOfLTPanelLessThan20": {
+              "lengthOfLTPanelLessThan20": 11
+            },
+            "widthOfLTPanelLessThan20": {
+              "widthOfLTPanelLessThan20": 11
+            },
+            "heightOfLTPanelLessThan20": {
+              "heightOfLTPanelLessThan20": 7
+            }
+          }
+        ],
+        "powerSocketInBetweenLTPanelAndSolarLocationLessThan20": "Yes",
+        "doesTheWifiHasFullStrengthNearTheLTPanelLessThan20": "Yes",
+        "nameOfBroadbandProviderLessThan20": "11",
+        "mcbRatingLessThan20": {
+          "mcbRatingLessThan20": 11
+        },
+        "wifiAvailabilityLessThan20": "Yes",
+        "wifiServiceProviderLessThan20": "Jio",
+        "wifiFrequencyBandLessThan20": "5Ghz Only",
+        "routerImageLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.23 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/e155ca22-5928-4ffb-8219-e4575688fdb8_Screenshot-2025-06-17-at-3.02.23-PM1750152745653.png"
+          }
+        ]
+      },
+      "media": {
+        "entireRoofLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.34 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/2aef6589-be6d-471d-bcbd-e11a855475c7_Screenshot-2025-06-17-at-3.02.34-PM1750152755451.png"
+          }
+        ],
+        "mapMarkingLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.39 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/6caa7b57-e7a9-4b90-9b28-dd61b9e0e24a_Screenshot-2025-06-17-at-3.02.39-PM1750152760245.png"
+          }
+        ],
+        "meterPhotoLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.41 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/627db4df-7bd9-4e9b-a343-99ee4e7eec23_Screenshot-2025-06-17-at-3.02.41-PM1750152762307.png"
+          }
+        ],
+        "handSketchLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.43 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/78c0b01b-ef72-4194-a9f1-8bdba79631bd_Screenshot-2025-06-17-at-3.02.43-PM1750152764630.png"
+          }
+        ],
+        "powerBillLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.46 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/0dd846af-f162-4fa4-a3fa-b88ecf36b207_Screenshot-2025-06-17-at-3.02.46-PM1750152767134.png"
+          }
+        ],
+        "inverterMountingLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.48 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/12998292-740a-4077-b04b-0e7329c87d84_Screenshot-2025-06-17-at-3.02.48-PM1750152769323.png"
+          }
+        ],
+        "earthingAreaLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.50 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/081725b2-aad2-4b11-ada0-6e34212e63c3_Screenshot-2025-06-17-at-3.02.50-PM1750152771788.png"
+          }
+        ],
+        "lthtPanelNameplateLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.53 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/254bfba2-2b12-4d1b-be23-acd95012d12b_Screenshot-2025-06-17-at-3.02.53-PM1750152774024.png"
+          }
+        ],
+        "designatedMaterialDeliveryAreaImageLessThan20": [
+          {
+            "name": "Screenshot 2025-06-17 at 3.02.53 PM.png",
+            "type": "image/png",
+            "content": "https://freyr-energy-media-uat.s3.ap-south-1.amazonaws.com/survey/254bfba2-2b12-4d1b-be23-acd95012d12b_Screenshot-2025-06-17-at-3.02.53-PM1750152774024.png"
+          }
+        ],
+        "designatedMaterialDeliveryAreaVideoLessThan20": [
+          {
+            "name": "6f247569-f958-4331-8682-6db340204ae5-100029566417792021198641783277877766.mp4",
+            "type": "video/mp4",
+            "content": "https://freyr-energy-media-qa.s3.ap-south-1.amazonaws.com/survey/d5e7cc13-fbaa-4fa7-99dc-ac49e44b3083_6f247569-f958-4331-8682-6db340204ae5-100029566417792021198641783277877766.mp4"
+          }
+        ]
+      }
+    }
+  }
+},
 "preInstall": {title:"Pre-installation", payload:{
         query: `mutation ($input: savePreInstallationFormInput) {
       savePreInstallationForm (input: $input) {

@@ -588,6 +588,49 @@
     return `test${Math.floor(Math.random() * 100000)}@mail.com`;
   }
 
+  let lastApplicantPan = "";
+  function makeLoanApplicant() {
+    const values = crypto.getRandomValues(new Uint32Array(12));
+    const surname = Array.from(values.slice(0, 6), value => String.fromCharCode(65 + value % 26)).join("");
+    return {
+      name: `TEST ${surname}`,
+      phone: `${4 + values[6] % 2}${String(values[7] % 1000000000).padStart(9, "0")}`,
+      email: `applicant.${Date.now().toString(36)}.${crypto.randomUUID().replace(/-/g, "")}@example.com`
+    };
+  }
+
+  function makeApplicantPan(name) {
+    const surnameInitial = String(name).trim().split(/\s+/).pop()?.match(/[a-z]/i)?.[0].toUpperCase() || "A";
+    let pan;
+    do {
+      const values = crypto.getRandomValues(new Uint32Array(5));
+      const letters = Array.from(values.slice(0, 3), value => String.fromCharCode(65 + value % 26)).join("");
+      pan = `${letters}P${surnameInitial}${1000 + values[3] % 9000}${String.fromCharCode(65 + values[4] % 26)}`;
+    } while (pan === lastApplicantPan);
+    lastApplicantPan = pan;
+    return pan;
+  }
+
+  async function fillLoanApplicantInput(labels, value) {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const input = labels.flatMap(label => findFormItemsByLabel(label))
+        .flatMap(item => Array.from(item.querySelectorAll("input")))
+        .find(node => !node.closest(".ant-select") && isVisible(node) && !node.disabled && !node.readOnly);
+      if (input) {
+        if (!await globalThis.FepCustomTools.beforeField(input)) {
+          input.focus();
+          setReactValue(input, value);
+          input.blur();
+        }
+        countField();
+        await sleep(100);
+        return input.value;
+      }
+      await sleep(50);
+    }
+    throw new Error(`Could not find an editable ${labels[0]} field for the loan applicant.`);
+  }
+
   function getFormItems() {
     return Array.from(document.querySelectorAll(".ant-form-item"));
   }
@@ -717,7 +760,8 @@
       const dropdown = await waitDropdown();
       if (!dropdown) return false;
 
-      const dropdownItems = await waitDropdownOptions(dropdown, waitMs);
+      const dropdownItems = (await waitDropdownOptions(dropdown, waitMs)).filter(option =>
+        !option.classList.contains("ant-select-item-option-disabled") && option.getAttribute("aria-disabled") !== "true");
       if (!dropdownItems.length) return false;
 
       const option = mode === "last" ? dropdownItems[dropdownItems.length - 1] : dropdownItems[0];
@@ -1242,8 +1286,18 @@
     }
 
     await selectDropdownByText("project under finance", "Yes");
-
-    await fillInputById("pan", "ABCDE1234F");
+    const applicantQuestion = "loan applicant different from the customer";
+    const selected = await selectDropdownByText(applicantQuestion, "Yes", 1, {waitMs:5000});
+    const applicantSelect = findFormItemByLabel(applicantQuestion)?.querySelector(".ant-select-selector");
+    if (!selected || selectedDropdownText(applicantSelect) !== "yes") {
+      throw new Error('Select Yes for a different loan applicant. Check any saved rule for this field.');
+    }
+    if (!await selectDropdownByLabel("Relationship", "first", 1, {waitMs:5000})) {
+      throw new Error("Could not select an available applicant relationship.");
+    }
+    const applicant = makeLoanApplicant();
+    const applicantName = await fillLoanApplicantInput(["Applicant Name"], applicant.name);
+    await fillLoanApplicantInput(["Pan Number"], makeApplicantPan(applicantName));
     await selectDropdownByLabel("Gender", "first");
     await selectDropdownByText("Tenure", "24 months");
 
@@ -1259,10 +1313,9 @@
     await selectFirstDropdownOptionFast("Profession");
     await fillInputByPlaceholder("Monthly Income", 12345);
 
-    await fillInputByPlaceholder("Applicant Name", "TEST APPLICANT");
     await fillInputByPlaceholder("Mother", "TEST MOTHER");
-    await fillInputById("phoneNumber", getValidPhone());
-    await fillInputByPlaceholder("Email of the Applicant", "5136572@mail.com");
+    await fillLoanApplicantInput(["Mobile Number of the applicant", "Applicant Mobile Number"], applicant.phone);
+    await fillLoanApplicantInput(["Email of the Applicant", "Applicant Email"], applicant.email);
 
     await fillInputByPlaceholder("Name of the Company", "TESTCOMPANY");
     await fillInputByPlaceholder("Email of the Company", "testcompany@mail.com");
@@ -1942,8 +1995,8 @@
   // Returns the number, or null if not found.
   function getAdvanceAmount() {
     const card = document.getElementById("paymentMethod");
-    const scope = card || document;
-    const match = scope.textContent.match(/advance(?:\s+payment)?\s+amount\s*:?\s*(?:rs\.?|₹|inr)?\s*([\d,]+(?:\.\d+)?)/i);
+    const scope = card || document.body;
+    const match = (scope?.textContent || "").match(/advance(?:\s+payment)?\s+amount\s*:?\s*(?:rs\.?|₹|inr)?\s*([\d,]+(?:\.\d+)?)/i);
     if (match) {
       const amount = Number(match[1].replace(/,/g,""));
       if (Number.isFinite(amount) && amount > 0) return amount;
@@ -2812,14 +2865,14 @@
         return;
       }
 
-      const endpoint = getApiEndpoint("/api/v1/graphql");
+      const endpoint = getApiEndpoint("/api/v1/graphql", true);
 
       const { latitude, longitude } = getRandomIndianCoordinates();
 
       const request = await FepRequestTools.resolve("survey", {projectId, projectSize, latitude, longitude});
       const payload = request.payload;
 
-      console.log(LOG_PREFIX, "Fill Site Survey → sending to", endpoint, "project:", projectId, "size:", projectSize, "coords:", latitude, longitude);
+      console.log(LOG_PREFIX, "Fill Site Survey → sending to", endpoint, "project:", projectId, "size:", projectSize, "coords:", payload.variables?.surveyDetails?.latitude, payload.variables?.surveyDetails?.longitude);
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -2830,10 +2883,10 @@
       });
 
       let data;
-      try { data = await res.json(); } catch (_) { data = {}; }
+      try { data = await res.json(); } catch (_) { throw new Error(`Unexpected response (HTTP ${res.status}). Check the survey record before trying again.`); }
 
-      // GraphQL always returns 200; errors live in data.errors
-      if (res.ok && !data.errors) {
+      // GraphQL can return errors with HTTP 200.
+      if (res.ok && data && !data.errors && !data.error && data.success !== false) {
         showApiToast("Site Survey submitted", true, extractApiMessage(data));
         console.log(LOG_PREFIX, "Fill Site Survey — SUCCESS", data);
       } else {
@@ -3163,7 +3216,7 @@
   }
 
   FepRequestTools.configure({
-    getEndpoint:key=>getApiEndpoint(key==='advance'?"/api/v1/zoho/proformainvoicedetailsfromzoho":"/api/v1/graphql",key!=='survey'),
+    getEndpoint:key=>getApiEndpoint(key==='advance'?"/api/v1/zoho/proformainvoicedetailsfromzoho":"/api/v1/graphql",true),
     getContext:key=>{
       const now=new Date(), size=getProjectSizeKw();
       return {projectId:key==='advance'?(getProjectId() || getNumericProjectId()):getProjectIdFromUrl(),uniqueId:getNumericProjectId(),systemSize:size,projectSize:size,amount:getAdvanceAmount(),fiscalYear:getFiscalYear(),today:`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`,...getRandomIndianCoordinates()};

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Finance autofill selects a different loan applicant and an available relationship before filling dependent fields.
+- Each Finance run generates a fresh applicant name, a mobile starting with 4 or 5, a PAN in the expected format, and a unique test email. Applicant mobile uses its own field rather than the customer's input.
+
+- Updated the Site Survey default to the supplied cURL, keeping the current page's project ID and system size.
+- Routed both the survey button and Other cURLS survey requests to the correct FEP API host in each environment.
+- Survey failures and invalid responses no longer appear as successful submissions.
+- Fixed Other cURLS review on project pages without a payment section.
+
 ## 1.0.5 — 1 November 2026
 
 - Generate PO pages now highlight Non Finance, while Fill Lead stays neutral.
