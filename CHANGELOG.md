@@ -6,8 +6,12 @@
 - **Customize this page:** see every field on the page and choose built-in behaviour, your own value, a generated value, or leave it alone.
 - **Flows:** build a list of steps (fill, click, wait, built-in autofill) and run it from the panel or from a button you add to the page.
 - **Share:** export your saved fields and flows, and import a colleague's. Imported items start turned off.
+- **Requests:** open and change your saved cURL templates from Customize this page. They are never included in an export.
 - Pause all customizations without deleting them, and stop a run midway.
 - Finance autofill selects a different loan applicant and an available relationship, then generates a fresh name, mobile, PAN, and email on each run.
+
+### Removed
+- The Custom Field Builder dialog. Customize this page replaces it, your saved fields keep working, and **All saved fields** lists every one, including those for other pages.
 
 ### Improved
 - Autofill reports how many fields it handled. Problems stay on screen until dismissed.

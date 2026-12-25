@@ -13,6 +13,8 @@ It reflects the code as of this writing. If behavior changes, update this file a
 - **`runTrackedAutofill`** returns `{ok, error, fields, missing, skipped}`; `runAutofill` presents it. Flows use the first directly, so they stop when a built-in step fails.
 - **Flows** are stored in `fep-flows-v1` and cached in memory. `place()` runs from the throttled MutationObserver. Page buttons live in shadow roots, so built-in steps that find buttons by text never see them. One lock covers built-in runs, single tests, and flows.
 - **Limits by design:** no conditions, no custom JavaScript, and no unattended payment or API steps. The extension's own buttons cannot be chosen as click steps.
+- **Saved fields view:** `FepBuilder.open("saved")` lists rules for every page. It replaced the earlier Custom Field Builder dialog and uses the same stored rules.
+- **Requests tab:** lists `FepRequestTools.templates()` and opens the existing editor through `FepRequestTools.edit(key)`. Templates and their headers are never exported.
 - **Imports** are rebuilt from an allowlist of properties, given new IDs, and turned off.
 - **Other keys:** `fep-customizations-paused-v1`, `fep-launcher-position-v1`.
 
@@ -99,7 +101,7 @@ So the toolkit works like this:
 
 Version 1.1.2 uses a 40×40 icon-only graphite launcher and a compact 264×354 tool panel. The upper-left corner handle resizes the panel with pointer input or arrow keys; double-click resets the default. The preferred size is persisted in extension local storage. It remains draggable (6px threshold), and opens with click, Enter, or Space. Escape dismisses the panel. Positioning clamps the tool panel to the viewport.
 
-The panel groups Fill Lead, Auto Fill Details, and Non Finance under Autofill; Custom Field Builder, Feedback & feature requests, and Settings appear under Workspace. Unavailable autofill actions remain disabled. The environment badge identifies the current host environment. Settings retains the profile name and saved-time statistics.
+The panel groups Fill Lead, Auto Fill Details, and Non Finance under Autofill; Customize this page, Feedback & feature requests, and Settings appear under Workspace. Unavailable autofill actions remain disabled. The environment badge identifies the current host environment. Settings retains the profile name and saved-time statistics.
 
 Styles in ui.css are scoped to extension-owned UI. Custom-field and feedback dialogs use an isolated shadow root with the same typography, graphite buttons, neutral surfaces, keyboard focus indicators, and responsive spacing. The mascot preference is no longer used; saved custom rules and profile/statistics data are preserved.
 

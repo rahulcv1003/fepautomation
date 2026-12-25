@@ -39,7 +39,7 @@ const paymentHtml = '<!doctype html><meta charset="utf-8"><span class="ant-tag">
       const { result, exceptionDetails } = await session.send('Runtime.evaluate', { contextId: world.id, expression, awaitPromise: true, returnByValue: true });
       await session.detach(); assert(!exceptionDetails, exceptionDetails?.text); return result.value;
     }
-    assert.equal(await isolated(page, 'typeof FepBuilder.open + typeof FepCustomTools.manager'), 'functionfunction');
+    assert.equal(await isolated(page, 'typeof FepBuilder.open + typeof FepCustomTools.fillSaved'), 'functionfunction');
     assert.deepEqual(await page.evaluate(() => [typeof FepBuilder, typeof FepCustomTools, typeof globalThis.chrome?.storage]), ['undefined', 'undefined', 'undefined'], 'The page cannot reach the extension');
     assert.equal(await launcher.evaluate(node => getComputedStyle(node).position), 'fixed', 'The manifest stylesheet is applied');
 

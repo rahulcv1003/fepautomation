@@ -77,19 +77,23 @@
     else if (typeof payload.query !== "string" || !payload.query.trim()) throw new Error("The request needs a GraphQL query.");
     return {payload,headers:record.headers || {}};
   }
+  const DESCRIPTIONS={survey:"Survey details, roof information, and media",preInstall:"Project details and installation checklist",postInstall:"Installation results and completion details",qc:"Quality checks, customer details, and media",advance:"Default values for Pay Advance Payment"};
+  // Also listed on the Requests tab of Customize this page.
+  async function templates() {
+    const all=await saved();
+    return Object.entries(defaults).map(([key,{title}])=>({key,title,description:DESCRIPTIONS[key],saved:!!all[key]}));
+  }
   async function open() {
     const {modal,el,button} = FepCustomTools.ui;
     const body = modal("Other cURLS", "Choose a request to edit or send.");
     el("style",`.request-list{display:grid;gap:10px}.request-row{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;text-align:left;border:1px solid #e1e2e5;background:#fff;color:#25262a;border-radius:12px}.request-row:hover:not(:disabled){background:#f3f4f5;border-color:#c5c7cc}.request-copy{flex:1;min-width:0}.request-title{display:block;font-size:13px;font-weight:600}.request-description{display:block;margin-top:4px;font-size:11px;font-weight:400;line-height:1.5;color:#5f6268}.request-badge{font-size:11px;color:#5f6268;background:#f0f1f3;border-radius:5px;padding:3px 7px;white-space:nowrap}.request-arrow{font-size:18px;color:#9699a1}.request-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid #e5e6e9}.request-footer p{margin:0;font-size:11px}.request-footer button{background:transparent;color:#5f6268;border:0;padding:4px 0;font-size:12px;min-height:32px}@media(max-width:420px){.request-row{padding:14px 12px;gap:8px}.request-badge{font-size:9px}}`,body);
-    const all=await saved();
-    const descriptions={survey:"Survey details, roof information, and media",preInstall:"Project details and installation checklist",postInstall:"Installation results and completion details",qc:"Quality checks, customer details, and media",advance:"Default values for Pay Advance Payment"};
     const list=el("div",undefined,body);list.className="request-list";
-    for (const [key,record] of Object.entries(defaults)) {
-      const row=button("",list,() => edit(key),true);row.className="request-row";row.setAttribute("aria-label",record.title);
+    for (const item of await templates()) {
+      const row=button("",list,() => edit(item.key),true);row.className="request-row";row.setAttribute("aria-label",item.title);
       const copy=el("span",undefined,row);copy.className="request-copy";
-      el("span",record.title,copy).className="request-title";
-      el("span",descriptions[key],copy).className="request-description";
-      el("span",all[key] ? "Saved" : "Default",row).className="request-badge";
+      el("span",item.title,copy).className="request-title";
+      el("span",item.description,copy).className="request-description";
+      el("span",item.saved ? "Saved" : "Default",row).className="request-badge";
       const arrow=el("span","›",row);arrow.className="request-arrow";arrow.setAttribute("aria-hidden","true");
     }
     const footer=el("div",undefined,body);footer.className="request-footer";
@@ -264,5 +268,5 @@
       document.body.append(card);
     } finally {promoBusy=false;}
   }
-  globalThis.FepRequestTools=Object.freeze({open,resolve,savePayment,maybePromote,configure,crumbleUrl:CRUMBLE});
+  globalThis.FepRequestTools=Object.freeze({open,edit:key=>edit(key),templates,resolve,savePayment,maybePromote,configure,crumbleUrl:CRUMBLE});
 })();

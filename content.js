@@ -103,8 +103,8 @@
     version: "1.1.0",
     reviewUrl: "https://chromewebstore.google.com/detail/fep-testing-helper/mannmcffpagagaebademcepjemfglida",
     pages: [
-      { title: "Customize any page", items: ["Choose Customize this page to see its fields and decide what autofill does with each one.", "Use your own value, generate a fresh one every run, or leave the field alone. Your existing saved fields still work."] },
-      { title: "Build your own flows", items: ["Chain steps: fill a field, click a button, wait, or run the built-in autofill.", "Run a flow from this panel, or add your own button to the page.", "Import and export let you share your setup with a colleague."] },
+      { title: "Customize any page", items: ["Choose Customize this page to see its fields and decide what autofill does with each one.", "Use your own value, generate a fresh one every run, or leave the field alone. It replaces the Custom Field Builder, and your saved fields still work."] },
+      { title: "Build your own flows", items: ["Chain steps: fill a field, click a button, wait, or run the built-in autofill.", "Run a flow from this panel, or add your own button to the page.", "The Requests tab opens your saved cURLs, and Share exports your fields and flows."] },
       { title: "Clearer results", items: ["Autofill now tells you how many fields it handled, and you can stop it midway.", "Problems stay on screen until you dismiss them.", "Production requests are marked in red before you send."], final: true }
     ]
   };
@@ -2429,15 +2429,6 @@
     customizeBtn.dataset.description = "Change what autofill does here";
     customizeBtn.style.cssText = base;
     customizeBtn.addEventListener("click", () => { closePopup(); globalThis.FepBuilder.open(); });
-    const customFieldsBtn = document.createElement("button");
-    customFieldsBtn.type = "button";
-    customFieldsBtn.textContent = "Custom Field Builder";
-    customFieldsBtn.className = "fep-tool-button";
-    customFieldsBtn.style.cssText = base + ";background:#eef2ff;color:#3730a3;";
-    customFieldsBtn.addEventListener("click", () => {
-      closePopup();
-      globalThis.FepCustomTools.manager().catch(error => showApiToast("Custom fields unavailable", false, error.message));
-    });
     const reportBugBtn = document.createElement("button");
     reportBugBtn.type = "button";
     reportBugBtn.textContent = "Feedback & feature requests";
@@ -2454,10 +2445,9 @@
     leadBtn.dataset.description = "Create a lead with your saved defaults";
     detailsBtn.dataset.description = "Fill the form on this page";
     nonFinanceBtn.dataset.description = "Create a PO without financing";
-    customFieldsBtn.dataset.description = "Your fields. Your values.";
     reportBugBtn.dataset.description = "Help shape what comes next";
-    settingsBtn.dataset.description = "Profile, custom fields, and feedback";
-    [leadBtn, detailsBtn, nonFinanceBtn, customizeBtn, customFieldsBtn, reportBugBtn, settingsBtn].forEach(button => button.setAttribute("aria-label", button.textContent));
+    settingsBtn.dataset.description = "Payments, saved requests, and feedback";
+    [leadBtn, detailsBtn, nonFinanceBtn, customizeBtn, reportBugBtn, settingsBtn].forEach(button => button.setAttribute("aria-label", button.textContent));
     const paymentsBtn = document.createElement("button");
     paymentsBtn.type = "button";
     paymentsBtn.className = "fep-tool-button";
@@ -2594,7 +2584,6 @@
     requestsBtn.setAttribute("aria-label","Other cURLS");
     requestsBtn.addEventListener("click",()=>{closePopup();FepRequestTools.open();});
     settingsView.appendChild(requestsBtn);
-    settingsView.appendChild(customFieldsBtn);
     settingsView.appendChild(reportBugBtn);
     settingsView.appendChild(nameLabel);
     settingsView.appendChild(nameInput);

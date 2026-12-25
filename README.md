@@ -30,7 +30,7 @@ You need access to FEP to use it.
 | **Auto Fill Details** | Fills the form on the current page. On Generate PO this becomes **Finance** and **Non Finance**. |
 | **My flows** | Runs the flows you built for this page. |
 | **Customize this page** | Opens the page builder. |
-| **Settings** | Payments, saved requests, all saved fields, your name, activity, and feedback. |
+| **Settings** | Payments, saved requests, your name, activity, and feedback. |
 
 Project pages also get buttons for documents, site survey, installation, QC, and advance payment. These send data to FEP, so check which environment you are in first.
 
@@ -47,7 +47,7 @@ The **Fields** tab lists every field on the page. Click one and choose what shou
 | **Generate / Choose for me** | A new test name, mobile, email, PAN, number, date, or text on every run. For dropdowns: the first, last, or a random option. |
 | **Leave it alone** | Autofill skips the field. |
 
-Your choice is applied when autofill reaches that field, so fields that depend on it load correctly. **Try it now** fills one field without saving, and **Pause customizations** brings back the built-in behaviour without deleting anything.
+Your choice is applied when autofill reaches that field, so fields that depend on it load correctly. **Try it now** fills one field without saving, and **Pause customizations** brings back the built-in behaviour without deleting anything. **All saved fields** lists every field you saved, including those for other pages, so you can edit, turn off, or delete them.
 
 ## Build a flow
 
@@ -59,7 +59,13 @@ A flow is a list of steps that run in order: **fill a field**, **click something
 - If a step fails, the flow stops there and tells you which step and why.
 - On production, a flow that clicks buttons or runs the built-in autofill asks you to confirm first.
 
-The **Share** tab exports your setup as a file and imports a colleague's. Imported items arrive turned off and never replace yours. An export contains the values you saved, so check it before sharing.
+## Change the cURL requests
+
+The **Requests** tab lists the requests behind the survey, pre and post installation, QC, and advance payment buttons. Edit the values, or paste a cURL to replace one, then save it for future runs. The page buttons use your saved version. Opening a request here sends nothing until you review it.
+
+## Share your setup
+
+The **Share** tab exports your setup as a file and imports a colleague's. Imported items arrive turned off and never replace yours. An export contains the values you saved, so check it before sharing. Requests are left out, because they can contain access keys.
 
 ### Limits
 

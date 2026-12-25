@@ -28,14 +28,14 @@ const path=require('node:path');
    window.rules=[{id:'phase',name:'Current Grid/Home Phase',enabled:true,path:'/proposal/*',host:location.hostname,value:'3 Phase',locator:{kind:'data-testid',value:'phase',type:'dropdown',count:1,occurrence:0}}];
    window.chrome={storage:{local:{get:async()=>({'fep-custom-fields-v1':window.rules})}}};
   });
-  await page.addScriptTag({path:path.resolve(__dirname,'../custom-tools.js')});
-  await page.evaluate(()=>FepCustomTools.manager());
-  await page.getByRole('button',{name:'Test',exact:true}).click();
-  await page.getByRole('status').filter({hasText:'Filled: Current Grid/Home Phase'}).waitFor();
+  for(const file of ['custom-tools.js','builder.js'])await page.addScriptTag({path:path.resolve(__dirname,'..',file)});
+  await page.evaluate(()=>FepBuilder.open('saved'));
+  await page.getByRole('button',{name:'Fill now',exact:true}).click();
+  await page.getByRole('status').filter({hasText:'Filled “Current Grid/Home Phase”'}).waitFor();
   assert.equal(await page.locator('[data-testid=phase] .ant-select-selection-item').textContent(),'3 Phase');
   assert.equal(await page.locator('[data-testid=phase] input').inputValue(),'');
   assert.equal(await page.locator('[data-testid=other] .ant-select-selection-item').textContent(),'Other field');
-  assert(await page.getByRole('heading',{name:'Custom Field Builder',exact:true}).isVisible(),'Test must not close the manager through a synthetic Escape event');
+  assert(await page.getByRole('heading',{name:'All saved fields',exact:true}).isVisible(),'Fill now must not close the builder through a synthetic Escape event');
   await page.getByRole('button',{name:'Close',exact:true}).click();
   // Missing exact option must fail, even if the search input contains the requested text.
   await page.evaluate(()=>{window.rules[0].value='9 Phase';document.querySelector('[data-testid=phase] input').value='9 Phase';});
@@ -53,6 +53,6 @@ const path=require('node:path');
   const searched=await page.evaluate(()=>FepCustomTools.fillSaved({silent:true}));
   assert(searched[0].ok,'Search must keep the popup open until asynchronously loaded exact option is selected');
   assert.equal(await page.locator('[data-testid=phase] .ant-select-selection-item').textContent(),'3 Phase');
-  console.log('PASS: 3 Phase committed with mouse sequence, virtualized dropdown ownership, asynchronous control replacement, no unrelated selection, manager stays open, search-only value rejected.');
+  console.log('PASS: 3 Phase committed with mouse sequence, virtualized dropdown ownership, asynchronous control replacement, no unrelated selection, builder stays open, search-only value rejected.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

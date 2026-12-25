@@ -8,7 +8,7 @@ The extension uses Chrome local extension storage for the profile name, autofill
 
 ## Export and import
 
-**Customize this page → Share** creates a file on your computer containing your saved fields, their values, and your flows. Nothing is uploaded. Review the file before sharing it. Imported files are read locally.
+**Customize this page → Share** creates a file on your computer containing your saved fields, their values, and your flows. Saved request templates and their headers are never included. Nothing is uploaded. Review the file before sharing it. Imported files are read locally.
 
 ## Payment requests
 

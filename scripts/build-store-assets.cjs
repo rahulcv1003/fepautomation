@@ -14,7 +14,7 @@ const fixture=`<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-b
 const install=`<div class=intro><h1>Demo Home</h1><span class=tag>Installation</span></div><section class=form><h2>Project tracker</h2><div class=details><div><span>Project ID</span><strong class=ant-tag>Project ID : 2000000001</strong></div><div class=ant-descriptions-item><span class=ant-descriptions-item-label>System Size</span><strong class=ant-descriptions-item-content>5.75 kW</strong></div><div><span>Environment</span><strong>UAT</strong></div></div><div class=install><span class=ant-tag>Installation</span></div><div class=stages><div class=stage>Site survey<small>Completed</small></div><div class=stage>Pre installation<small>Ready</small></div><div class=stage>Post installation<small>Ready</small></div><div class=stage>Quality check<small>Ready</small></div></div><p class=note>Demo workspace · Requests use the current project.</p></section>`;
 const specs=[
  ['01-workspace','YOUR FEP WORKSPACE','Less typing.<br>More done.','Fill supported forms from one compact panel.','Lead forms · Proposals · Purchase orders','workspace'],
- ['02-custom-fields','CUSTOM FIELD BUILDER','Your fields.<br>Your values.','Save the values you use most. Apply them at the right point in the form.','Exact dropdown values. Rules for each page.','rules'],
+ ['02-custom-fields','CUSTOMIZE THIS PAGE','Your fields.<br>Your values.','Save the values you use most. Apply them at the right point in the form.','Exact dropdown values. Rules for each page.','rules'],
  ['03-other-curls','OTHER cURLS','Save a request.<br>Or send it once.','Keep reusable settings for payments, surveys, installation, and QC.','One place to edit your requests.','requests'],
  ['04-review-send','REVIEW & SEND','Know what<br>you’re sending.','Check the environment and final payload before you send.','One-time edits leave saved settings unchanged.','review'],
  ['05-installation','INSTALLATION & QC','Keep the next<br>step close.','Pre Installation, Post Installation, and QC actions sit together.','Project IDs and system size follow the page.','installation']
@@ -39,13 +39,16 @@ const specs=[
   await page.screenshot({path:path.join(captures,'workspace.png')});
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:1000,height:1040});
+  await page.evaluate(()=>FepBuilder.open());
+  const drawer=page.locator('#fep-builder');
   for(const [selector,value]of [['input[name=load]','5.5'],['select[name=phase]','3 Phase']]){
-   await page.evaluate(()=>FepCustomTools.manager());await page.getByRole('button',{name:'Pick a field on this page'}).click();await page.locator(selector).click();
-   await page.getByLabel(selector.startsWith('select')?'Exact option text':'Value to fill',{exact:true}).fill(value);
-   await page.getByRole('button',{name:'Save rule',exact:true}).click();await page.getByRole('status').filter({hasText:'Rule saved'}).waitFor();
+   const label=await page.locator(selector).evaluate(node=>FepCustomTools.engine.labelOf(node).toLowerCase());
+   const row=drawer.locator(`.row[data-name="${label}"]`);await row.locator('.row-head').click();await row.getByLabel('My value').check();
+   await row.getByLabel(selector.startsWith('select')?'Option text':'Value',{exact:true}).fill(value);
+   await row.getByRole('button',{name:'Save',exact:true}).click();await drawer.getByRole('status').filter({hasText:'Saved'}).waitFor();
   }
-  await page.evaluate(()=>FepCustomTools.manager());
   await page.getByRole('dialog').screenshot({path:path.join(captures,'rules.png')});
+  await drawer.getByRole('button',{name:'Close',exact:true}).click();
   await page.evaluate(()=>FepRequestTools.open());
   await page.getByRole('button',{name:'QC Form',exact:true}).waitFor();
   await page.getByRole('dialog').screenshot({path:path.join(captures,'requests.png')});

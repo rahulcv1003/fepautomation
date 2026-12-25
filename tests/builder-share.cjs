@@ -53,7 +53,7 @@ async function roundTrip(browser) {
   await to.drawer.getByRole('button', { name: 'Close', exact: true }).click(); await to.autofill();
   assert.equal(await target.page.locator('[name=load]').inputValue(), '42'); assert.equal(await target.page.locator('[name=roof]').inputValue(), '5000000');
   // An imported twin of an active field cannot be turned on beside it.
-  await target.page.evaluate(() => FepCustomTools.manager()); await target.page.locator('.rule').nth(1).getByRole('button', { name: 'Enable', exact: true }).click();
+  await target.page.evaluate(() => FepBuilder.open('saved')); await target.page.locator('.row.saved').nth(1).getByRole('button', { name: 'Turn on', exact: true }).click();
   await target.page.getByRole('status').filter({ hasText: 'already on for this field' }).waitFor(); assert.equal((await target.rules())[1].enabled, false);
   assert.deepEqual([...source.errors, ...target.errors], []);
 }
@@ -88,7 +88,7 @@ async function badFiles(browser) {
   const button = page.locator('[data-fep-flow] button'); await button.waitFor(); assert.equal(await button.textContent(), markup);
   await button.evaluate(node => node.click()); await t.toast('finished'); await ui.drawer.getByRole('tab', { name: 'Fields' }).click(); await ui.drawer.locator('.row').first().waitFor();
   await ui.drawer.getByRole('button', { name: 'Close', exact: true }).click(); await page.locator('#fep-launcher').click(); await page.locator('#fep-popup').getByRole('button', { name: markup, exact: true }).waitFor();
-  await page.evaluate(() => FepCustomTools.manager()); await page.locator('.rule').nth(1).waitFor();
+  await page.evaluate(() => FepBuilder.open('saved')); await page.locator('.row.saved').nth(1).waitFor();
   assert.deepEqual(await page.evaluate(() => [window.pwned, {}.polluted, document.querySelectorAll('img[src=x]').length, ...Array.from(document.querySelectorAll('[data-fep-tools]'), node => node.shadowRoot?.querySelectorAll('img').length || 0)].filter(Boolean)), [], 'Names are only ever shown as text');
   assert.deepEqual(t.errors, []);
 }
@@ -120,8 +120,23 @@ async function radioTwins(browser) {
   const radio = option => rule(`Subsidy ${option}`, 'true', { locator: at('label', option, 'radio') });
   const t = await setup(browser, { stored: { 'fep-custom-fields-v1': [radio('Yes')] } }), ui = driver(t), { page } = t;
   await ui.open(); await ui.choose(bundle([radio('No')])); await ui.add().click(); await ui.status('Imported'); await ui.drawer.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.evaluate(() => FepCustomTools.manager()); const card = page.locator('.rule').nth(1); await card.getByRole('button', { name: 'Enable', exact: true }).click(); await page.waitForTimeout(400);
+  await page.evaluate(() => FepBuilder.open('saved')); const card = page.locator('.row.saved').nth(1); await card.getByRole('button', { name: 'Turn on', exact: true }).click(); await page.waitForTimeout(400);
   assert.equal((await t.rules()).filter(item => item.enabled).length, 1, 'Turning on a second option of the same radio group must be refused, because autofill then stops with "Multiple saved rules match this field"');
+}
+
+// Saved cURL templates open from the builder, and never travel in an export.
+async function requests(browser) {
+  const t = await setup(browser), ui = driver(t), { page } = t;
+  await ui.open('Requests');
+  assert.deepEqual(await ui.drawer.locator('.row strong').allTextContents(), await page.evaluate(async () => (await FepRequestTools.templates()).map(item => item.title)));
+  assert.equal(await ui.drawer.locator('.row').count(), 5); assert.equal(await ui.drawer.getByText('Your version').count(), 0);
+  await ui.drawer.getByRole('button', { name: 'QC Form', exact: true }).click();
+  await page.getByRole('heading', { name: 'QC Form', exact: true }).waitFor(); assert.equal(await ui.drawer.count(), 0);
+  await page.getByRole('button', { name: 'Save for future runs', exact: true }).click(); await page.getByRole('status').filter({ hasText: 'Saved. Future runs' }).waitFor();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await ui.open('Requests'); await ui.drawer.getByText('Your version').waitFor(); assert.equal(await ui.drawer.getByText('Your version').count(), 1);
+  await ui.drawer.getByRole('tab', { name: 'Share' }).click(); await ui.drawer.getByRole('button', { name: 'Download my setup' }).click(); await ui.status('nothing to export');
+  assert.deepEqual(await page.evaluate(() => sent), [], 'Opening and saving a request sends nothing'); assert.deepEqual(t.errors, []);
 }
 
 (async () => {
@@ -129,7 +144,7 @@ async function radioTwins(browser) {
   const browser = await chromium.launch({ headless: true, args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND'] });
   try {
     const failures = [];
-    await Promise.all([roundTrip, badFiles, damagedStorage, damagedSettings, radioTwins].map(run => run(browser).catch(error => failures.push([run.name, error]))));
+    await Promise.all([roundTrip, badFiles, damagedStorage, damagedSettings, radioTwins, requests].map(run => run(browser).catch(error => failures.push([run.name, error]))));
     for (const [name, error] of failures) console.error(`FAIL ${name}:`, error);
     if (failures.length) { process.exitCode = 1; return; }
     console.log('PASS: export and import round trip, imports arrive off and replace nothing, malformed and hostile files, plain-text names, and damaged stored entries.');

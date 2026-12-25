@@ -247,7 +247,7 @@ ol.steps{list-style:none;margin:0;padding:0}.step-head{display:flex;gap:8px;alig
         node.disabled = false;
         // Disabling a button drops keyboard focus to the page, so Escape would stop working here.
         if (drawer && !drawer.picking && !drawer.root.activeElement && document.activeElement === document.body) {
-          (node.isConnected ? node : drawer.tabs[drawer.tab])?.focus();
+          (node.isConnected ? node : drawer.tabs[drawer.tab] || drawer.tabs.fields)?.focus();
         }
       }
     });
@@ -302,7 +302,7 @@ ol.steps{list-style:none;margin:0;padding:0}.step-head{display:flex;gap:8px;alig
     const where = el("p", "", header); where.className = "where"; drawer.where = where;
     const tabs = el("div", undefined, header); tabs.className = "tabs"; tabs.setAttribute("role", "tablist");
     drawer.tabs = {};
-    for (const [key, name] of [["fields", "Fields"], ["flows", "Flows"], ["share", "Share"]]) {
+    for (const [key, name] of [["fields", "Fields"], ["flows", "Flows"], ["requests", "Requests"], ["share", "Share"]]) {
       const node = button(name, tabs, () => leave(() => { say(""); return show(key); })); node.className = ""; node.setAttribute("role", "tab"); drawer.tabs[key] = node;
     }
     drawer.main = el("main", undefined, panel);
@@ -338,8 +338,8 @@ ol.steps{list-style:none;margin:0;padding:0}.step-head{display:flex;gap:8px;alig
   async function show(tab) {
     drawer.tab = tab; drawer.openRow = null; drawer.dirty = false; drawer.editing = false; drawer.path = location.pathname;
     drawer.where.textContent = location.pathname; outline.hide();
-    for (const [key, node] of Object.entries(drawer.tabs)) node.setAttribute("aria-selected", String(key === tab));
-    await { fields: showFields, flows: showFlows, share: showShare }[tab]();
+    for (const [key, node] of Object.entries(drawer.tabs)) node.setAttribute("aria-selected", String(key === (tab === "saved" ? "fields" : tab)));
+    await { fields: showFields, flows: showFlows, requests: showRequests, share: showShare, saved: showSaved }[tab]();
   }
   async function pick(kind) {
     const current = drawer; current.picking = true; current.host.style.display = "none"; outline.hide();
@@ -481,10 +481,70 @@ ol.steps{list-style:none;margin:0;padding:0}.step-head{display:flex;gap:8px;alig
       }
     }
     const more = el("div", undefined, main); more.className = "actions"; more.style.marginTop = "18px";
-    button("All saved fields", more, () => leave(async () => { closeDrawer(true); await globalThis.FepCustomTools.manager(); }));
+    button("All saved fields", more, () => leave(() => show("saved")));
     if (!paused) button("Pause customizations", more, async () => { await engine.setPaused(true); await show("fields"); say("Paused. Nothing was deleted."); });
   }
   async function restore(rule) { await engine.upsertRule(rule); await show("fields"); say(`Restored “${rule.name}”.`); }
+  // Every saved field, including those made for other pages.
+  async function showSaved() {
+    const rules = await engine.rules(), paused = await engine.isPaused();
+    if (!drawer) return;
+    const main = drawer.main; main.replaceChildren();
+    const top = el("div", undefined, main); top.className = "actions"; top.style.margin = "0 0 12px";
+    button("Back to this page", top, () => leave(() => show("fields")));
+    if (rules.some(rule => rule.enabled && engine.matches(rule))) button("Fill saved fields", top, () => leave(async () => { closeDrawer(true); await globalThis.FepCustomTools.fillSaved(); })).title = "Fills only your saved fields, without the built-in autofill";
+    el("h3", "All saved fields", main);
+    if (paused) el("div", "Customizations are paused, so autofill uses its built-in values.", main).className = "note warn";
+    if (!rules.length) { el("div", "No saved fields yet. Go back and choose a field to customize.", main).className = "note"; return; }
+    const list = el("div");
+    if (rules.length > 3) {
+      const query = field("Search saved fields", main); query.type = "search"; query.placeholder = "Name or value";
+      const only = check("This page only", main, false);
+      const apply = event => { event.stopPropagation(); for (const node of list.children) node.hidden = (only.checked && !node.dataset.here) || !node.dataset.name.includes(query.value.trim().toLowerCase()); };
+      query.addEventListener("input", apply); only.addEventListener("change", apply);
+    }
+    main.append(list); list.style.marginTop = "10px";
+    for (const rule of rules) savedRow(list, rule);
+  }
+  function savedRow(list, rule) {
+    const here = engine.matches(rule), box = el("div", undefined, list); box.className = "row saved";
+    box.dataset.name = `${rule.name} ${engine.describeValue(rule)}`.toLowerCase(); if (here) box.dataset.here = "true";
+    const head = el("div", undefined, box); head.className = "step-head"; const copy = el("span", undefined, head);
+    el("strong", rule.name, copy); el("p", engine.describeValue(rule), copy);
+    el("p", `${here ? "This page" : "Other page"} · ${rule.host === "*" ? "All environments" : rule.host} · ${rule.enabled ? "On" : "Off"}`, copy).title = rule.path;
+    const actions = el("div", undefined, box); actions.className = "actions"; actions.style.padding = "0 12px 10px"; actions.style.marginTop = "4px";
+    button("Edit", actions, () => leave(() => editSaved(rule)));
+    button(rule.enabled ? "Turn off" : "Turn on", actions, () => leave(async () => { await engine.setEnabled(rule.id, !rule.enabled); await show("saved"); }));
+    if (here && rule.mode !== "skip") button("Fill now", actions, async () => { await engine.fillOne(rule); say(`Filled “${rule.name}”.`); });
+    button("Delete", actions, () => leave(async () => { await engine.removeRule(rule.id); await show("saved"); say(`Deleted “${rule.name}”. `, false, async () => { await engine.upsertRule(rule); await show("saved"); say("Restored."); }); }));
+  }
+  function editSaved(rule) {
+    const main = drawer.main; main.replaceChildren(); say(""); drawer.editing = true;
+    const element = engine.matches(rule) ? engine.probe(rule).element : undefined;
+    const body = el("div", undefined, main); body.addEventListener("input", () => { drawer.dirty = true; });
+    const name = field("Name", body, rule.name); name.maxLength = 200;
+    const gap = el("div", undefined, body); gap.style.height = "12px";
+    // The saved spot stays the same, so a radio rule offers only its own option.
+    const editor = valueEditor(body, { type: rule.locator.type, element, setting: rule, options: [{ label: rule.name, element, current: true }], allowBuiltIn: true });
+    const scope = scopeEditor(body, rule), actions = el("div", undefined, body); actions.className = "actions"; actions.style.marginTop = "20px";
+    button("Save", actions, async () => {
+      if (!name.value.trim()) { name.focus(); throw new Error("Give the field a name."); }
+      const { mode, radio, ...rest } = editor.read();
+      if (mode === "builtin") {
+        await engine.removeRule(rule.id); drawer.dirty = false; await show("saved");
+        say(`“${rule.name}” uses built-in behaviour again. `, false, async () => { await engine.upsertRule(rule); await show("saved"); say("Restored."); }); return;
+      }
+      const next = { ...rule, ...scope(), name: name.value.trim(), ...rest };
+      delete next.mode; if (mode !== "generate") delete next.generate; if (mode !== "value") next.mode = mode;
+      // Saved off first: turning it on refuses a second active setting for the same spot.
+      await engine.upsertRule({ ...next, enabled: false }); drawer.dirty = false;
+      try { if (rule.enabled) await engine.setEnabled(rule.id, true); }
+      catch (error) { await show("saved"); throw new Error(`Saved, but turned off. ${error.message}`); }
+      await show("saved"); say(`Saved “${next.name}”.`);
+    }, false);
+    button("Back to saved fields", actions, () => leave(() => show("saved")));
+    name.focus();
+  }
   function fieldRow(list, row) {
     const box = el("div", undefined, list); box.className = "row"; box.dataset.name = row.label.toLowerCase();
     const head = el("button", undefined, box); head.type = "button"; head.className = "row-head"; head.setAttribute("aria-expanded", "false");
@@ -657,6 +717,22 @@ ol.steps{list-style:none;margin:0;padding:0}.step-head{display:flex;gap:8px;alig
     drawSteps(); name.focus();
   }
 
+  // ── Requests tab: the saved cURL templates keep their own editor and review screen ──
+  async function showRequests() {
+    const tools = globalThis.FepRequestTools, items = await tools.templates();
+    if (!drawer) return;
+    const main = drawer.main; main.replaceChildren();
+    el("p", "These are the requests behind the survey, installation, QC, and advance payment buttons. Change their values, or paste a cURL to replace one. Opening one here sends nothing until you review it.", main);
+    for (const item of items) {
+      const box = el("div", undefined, main); box.className = "row";
+      const head = button("", box, () => { closeDrawer(true); return tools.edit(item.key); }); head.className = "row-head"; head.setAttribute("aria-label", item.title);
+      const copy = el("span", undefined, head); el("strong", item.title, copy); el("small", item.description, copy);
+      const state = el("small", item.saved ? "Your version" : "Default", head); if (item.saved) state.className = "set";
+      const mark = el("i", "›", head); mark.style.fontStyle = "normal"; mark.setAttribute("aria-hidden", "true");
+    }
+    el("p", "Requests are not included in Share, because they can contain access keys.", main);
+  }
+
   // ── Share tab ──
   function parseImport(source) {
     if (source.length > LIMITS.bytes) throw new Error("This file is too large.");
@@ -700,7 +776,7 @@ ol.steps{list-style:none;margin:0;padding:0}.step-head{display:flex;gap:8px;alig
         button("Add these, turned off", actions, async () => {
           await engine.updateRules(current => [...current, ...items.rules]);
           if (items.flows.length) await updateFlows(current => [...current, ...items.flows]);
-          await show(items.flows.length ? "flows" : "fields"); say("Imported. Turn on the ones you want: flows here, fields under All saved fields.");
+          await show(items.flows.length ? "flows" : "fields"); say("Imported. Turn on the ones you want: flows here, fields under Fields → All saved fields.");
         }, false);
       } catch (error) { say(engine.friendlyError(error), true); }
     });

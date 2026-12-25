@@ -400,7 +400,7 @@
     host.style.cssText = "position:fixed;inset:0;z-index:2147483647";
     const root = host.attachShadow({ mode: "open" });
     panel = root;
-    el("style", `:host{font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#242529;color-scheme:light;-webkit-font-smoothing:antialiased}*{box-sizing:border-box}.backdrop{position:absolute;inset:0;background:#11121666;backdrop-filter:blur(5px);display:grid;place-items:center;padding:24px}.card{width:660px;max-width:100%;max-height:88vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d2d3d5 transparent;background:#fcfcfc;border:1px solid #e0e1e3;border-radius:20px;box-shadow:0 24px 80px #00000026;padding:32px}h2{margin:0;font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.9px}p{color:#5f6268;margin:12px 0 24px;font-size:12px;line-height:1.65}label{display:block;font-size:11px;font-weight:550;letter-spacing:.1px;margin-top:20px;color:#57595f}input,select,textarea{display:block;width:100%;font:400 13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid #8b8e95;border-radius:7px;padding:11px 12px;margin-top:7px;background:#fff;color:#25262a;transition:border-color .15s;box-shadow:0 1px 2px #00000003}input:hover,select:hover,textarea:hover{border-color:#5f6268}input:disabled,select:disabled{background:#f2f2f3;color:#7b7d83}textarea{min-height:96px;resize:vertical}button{font:500 12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:10px 16px;border:1px solid #242529;border-radius:7px;background:#242529;color:#fff;cursor:pointer;transition:background .15s,border-color .15s;white-space:normal}button:hover:not(:disabled){background:#3c3e43;border-color:#3c3e43}button:active:not(:disabled){background:#111215}button:disabled{opacity:.45;cursor:wait}.secondary{background:#f1f1f3;border-color:#e5e5e8;color:#484a50}.secondary:hover:not(:disabled){background:#e6e7e9;border-color:#d4d5d8}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}.top button{background:transparent;border:1px solid #e0e1e4;color:#5f6268;padding:6px 12px;font-size:12px;min-height:32px}.top button:hover{background:#ededf0;color:#242529}.rule{border:1px solid #e1e2e5;border-radius:10px;padding:12px 14px;margin-top:10px;background:#fff}.rule-head{display:flex;align-items:center;gap:8px}.rule-head strong{flex:1;min-width:0;overflow-wrap:anywhere}.pill{font-size:11px;font-weight:550;border-radius:20px;padding:1px 9px;background:#e7f3ea;color:#166534}.pill.off{background:#f0f0f2;color:#5f6268}.rule[data-off] strong,.rule[data-off] .rule-value{color:#5f6268!important}.rule .rule-value{color:#242529!important;font-size:12px!important}.filters{display:flex;gap:12px;align-items:center;margin-top:18px}.filters label{margin:0}.filters label:first-child{flex:1}.filters input[type=checkbox]{display:inline-block;width:auto;margin:0 6px 0 0;box-shadow:none;vertical-align:middle}.rule strong{font-size:13px;font-weight:600;letter-spacing:-.15px}.rule p{margin:6px 0;font-size:11px;overflow-wrap:anywhere;color:#5f6268}.rule .actions{margin-top:8px;gap:6px}.rule button{font-size:12px;padding:5px 12px;min-height:32px}.muted{font-size:11px;color:#5f6268} [role=status]{white-space:pre-line;margin-top:16px;font-size:12px;overflow-wrap:anywhere}[role=status]:not(:empty){position:sticky;bottom:0;padding:10px 12px;background:#fff;border:1px solid #dcdde0;border-radius:8px;box-shadow:0 4px 16px #00000014}.discard{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;background:#fff;border:1px solid #8b8e95;border-radius:8px;box-shadow:0 4px 16px #00000014}.discard span{flex:1}.live{background:#fef3f2!important;border:1px solid #fda29b!important;color:#b42318!important}.live p{color:#b42318!important}button.danger{background:#b42318;border-color:#b42318}button.danger:hover:not(:disabled){background:#912018;border-color:#912018}.raw-key{font-weight:400;font-size:11px;color:#5f6268;margin-left:6px}:focus-visible{outline:2px solid #687e91;outline-offset:3px}@media(max-width:520px){.backdrop{padding:12px}.card{padding:24px 20px;border-radius:16px;max-height:94vh}h2{font-size:21px}.top{gap:12px}.rule{padding:16px}}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`, root);
+    el("style", `:host{font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#242529;color-scheme:light;-webkit-font-smoothing:antialiased}*{box-sizing:border-box}.backdrop{position:absolute;inset:0;background:#11121666;backdrop-filter:blur(5px);display:grid;place-items:center;padding:24px}.card{width:660px;max-width:100%;max-height:88vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d2d3d5 transparent;background:#fcfcfc;border:1px solid #e0e1e3;border-radius:20px;box-shadow:0 24px 80px #00000026;padding:32px}h2{margin:0;font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.9px}p{color:#5f6268;margin:12px 0 24px;font-size:12px;line-height:1.65}label{display:block;font-size:11px;font-weight:550;letter-spacing:.1px;margin-top:20px;color:#57595f}input,select,textarea{display:block;width:100%;font:400 13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid #8b8e95;border-radius:7px;padding:11px 12px;margin-top:7px;background:#fff;color:#25262a;transition:border-color .15s;box-shadow:0 1px 2px #00000003}input:hover,select:hover,textarea:hover{border-color:#5f6268}input:disabled,select:disabled{background:#f2f2f3;color:#7b7d83}textarea{min-height:96px;resize:vertical}button{font:500 12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:10px 16px;border:1px solid #242529;border-radius:7px;background:#242529;color:#fff;cursor:pointer;transition:background .15s,border-color .15s;white-space:normal}button:hover:not(:disabled){background:#3c3e43;border-color:#3c3e43}button:active:not(:disabled){background:#111215}button:disabled{opacity:.45;cursor:wait}.secondary{background:#f1f1f3;border-color:#e5e5e8;color:#484a50}.secondary:hover:not(:disabled){background:#e6e7e9;border-color:#d4d5d8}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}.top button{background:transparent;border:1px solid #e0e1e4;color:#5f6268;padding:6px 12px;font-size:12px;min-height:32px}.top button:hover{background:#ededf0;color:#242529}.muted{font-size:11px;color:#5f6268} [role=status]{white-space:pre-line;margin-top:16px;font-size:12px;overflow-wrap:anywhere}[role=status]:not(:empty){position:sticky;bottom:0;padding:10px 12px;background:#fff;border:1px solid #dcdde0;border-radius:8px;box-shadow:0 4px 16px #00000014}.discard{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;background:#fff;border:1px solid #8b8e95;border-radius:8px;box-shadow:0 4px 16px #00000014}.discard span{flex:1}.live{background:#fef3f2!important;border:1px solid #fda29b!important;color:#b42318!important}.live p{color:#b42318!important}button.danger{background:#b42318;border-color:#b42318}button.danger:hover:not(:disabled){background:#912018;border-color:#912018}.raw-key{font-weight:400;font-size:11px;color:#5f6268;margin-left:6px}:focus-visible{outline:2px solid #687e91;outline-offset:3px}@media(max-width:520px){.backdrop{padding:12px}.card{padding:24px 20px;border-radius:16px;max-height:94vh}h2{font-size:21px}.top{gap:12px}.rule{padding:16px}}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`, root);
     el("style", ".backdrop{grid-template-columns:minmax(0,1fr);justify-items:center}.card{min-width:0}", root);
     const backdrop = el("div", undefined, root); backdrop.className = "backdrop";
     const card = el("section", undefined, backdrop); card.className = "card";
@@ -450,37 +450,6 @@
     return updateRules(items => items.some(item => item.id === rule.id) ? items.map(item => item.id === rule.id ? rule : item) : [...items, rule]);
   }
   function removeRule(id) { return updateRules(items => items.filter(item => item.id !== id)); }
-  async function editor(element, existing) {
-    const locator = existing?.locator || describe(element);
-    const body = modal(existing ? "Edit custom field" : "Save a custom field", "Choose a value and where it applies. Fields are filled only when you ask; forms are never submitted.");
-    const name = input("Rule name", body, existing?.name || labelOf(element) || locator.value);
-    const type = select("Field type", body, [["text","Text / number / email"],["dropdown","Dropdown"],["date","Date (native date field)"],["checkbox","Checkbox"],["radio","Radio option"]], locator.type);
-    type.disabled = true;
-    let value;
-    if (["skip","generate"].includes(existing?.mode)) {
-      value = { value: existing.value ?? "" };
-      el("p", existing.mode === "skip" ? "Autofill leaves this field alone. Use Customize this page to change that." : "Autofill generates this value on every run. Use Customize this page to change it.", body);
-    }
-    else if (["checkbox","radio"].includes(locator.type)) value = select("Value", body, locator.type === "radio" ? [["true","Checked"]] : [["true","Checked"],["false","Unchecked"]], existing?.value || "true");
-    else {
-      const currentValue = element?.matches("select") ? element.selectedOptions[0]?.textContent : element?.matches(".ant-select") ? element.querySelector(".ant-select-selection-item")?.textContent : element?.value;
-      value = input(locator.type === "dropdown" ? "Exact option text" : "Value to fill", body, existing?.value ?? clean(currentValue), element?.matches("textarea") ? "textarea" : "input");
-      if (locator.type === "dropdown") el("p", "Enter the exact field value as displayed in the dropdown, including spelling and capitalization. For example: Residential. The rule will not pick a different option if it cannot find that value.", body).className = "muted";
-      if (locator.type === "date") value.type = "date";
-    }
-    const host = select("Environment", body, [[location.hostname, `This host: ${location.hostname}`],["*","All supported environments"]], existing?.host || location.hostname);
-    if (existing && !["*",location.hostname].includes(existing.host)) { const option=el("option",existing.host,host);option.value=existing.host;host.value=existing.host; }
-    const path = input("Page path (* matches one path segment)", body, existing?.path || pagePattern());
-    el("p", `Match: ${locator.kind} “${locator.value}”${locator.count > 1 ? ` · occurrence ${locator.occurrence+1} of ${locator.count}. Recheck after layout changes.` : ""}. Query parameters are ignored.`, body).className="muted";
-    const actions = el("div", undefined, body); actions.className="actions";
-    button("Save rule", actions, async () => {
-      if (!name.value.trim() || !path.value.startsWith("/") || path.value.includes("?") || path.value.includes("#")) throw new Error("Enter a name and a page path starting with /, without query parameters or fragments.");
-      if (locator.type === "dropdown" && !existing?.mode && !value.value.trim()) throw new Error("Enter the exact dropdown option text.");
-      const rule = {...existing, id: existing?.id || crypto.randomUUID(), name:name.value.trim(), locator, value:value.value, host:host.value, path:path.value.trim(), enabled:existing?.enabled ?? true};
-      await upsertRule(rule); await manager(); status("Rule saved. Use Test to check it on this page.");
-    });
-    button("Cancel", actions, manager, true);
-  }
   const PICK_HINTS = {
     field: "Click a text field, dropdown, date, checkbox, or radio option · Esc to cancel",
     click: "Click the button, link, or tab this step should press · Esc to cancel",
@@ -517,11 +486,6 @@
       pickerCleanup=()=>{pickerCleanup=null;host.remove();highlight.remove();for(const [name,listener]of listeners)document.removeEventListener(name,listener,true);resolvePick(null);};
       for(const [name,listener]of listeners)document.addEventListener(name,listener,true);
     });
-  }
-  async function pick() {
-    const target=await pickElement("field");
-    if(!target){await manager();return;}
-    try{await editor(target);}catch(error){await manager();status(error.message,true);}
   }
   // One run at a time across built-in autofill, saved fields, single tests, and flows.
   function acquire() {
@@ -561,7 +525,7 @@
       if(!silent || results.some(item=>!item.ok)){
         const body=modal("Custom autofill results",applicable.length ? `${results.filter(item=>item.ok).length} of ${results.length} fields filled.` : paused ? "Customizations are paused. Resume them in Customize this page." : "No enabled rules match this page and environment.");
         for(const item of results)el("p",`${item.ok?"✓":"✗"} ${item.name}${item.ok?"":": "+item.error}`,body);
-        button("Manage custom fields",body,manager,true);
+        button("All saved fields",body,()=>{close();return globalThis.FepBuilder.open("saved");},true);
       }
       return results;
     } finally {busy=false;}
@@ -638,48 +602,11 @@
     return "Generated: " + ({ name:"test name", mobile:"mobile number", email:"email", pan:"PAN", number:`number ${spec.min}–${spec.max}`, text:`“${spec.template}”`,
       date: !Number(spec.days) ? "today’s date" : `${Math.abs(spec.days)} days ${spec.days > 0 ? "from now" : "ago"}`, first:"first option", last:"last option", random:"random option" }[spec.kind] || "value");
   };
-  async function manager() {
-    const items=await rules();
-    const body=modal("Custom Field Builder","Pick a field, save your value, and reuse it on matching pages. Saved values replace built-in defaults at each field’s turn, before dependent fields are filled. Rules stay in this browser. Avoid saving passwords or other secrets.");
-    const actions=el("div",undefined,body);actions.className="actions";
-    button("Pick a field on this page",actions,pick);
-    button("Fill saved fields",actions,()=>fillSaved(),true);
-    if(await isPaused()){const note=el("p","Customizations are paused, so autofill uses its built-in values. ",body);note.setAttribute("role","note");button("Resume customizations",body,async()=>{await setPaused(false);await manager();},true);}
-    if(!items.length)el("p","No custom fields yet. Open the form you want to customize, then pick a field.",body);
-    const cards=[];
-    if(items.length>3){
-      const filters=el("div",undefined,body);filters.className="filters";
-      const query=input("Search saved fields",filters);query.type="search";query.placeholder="Name or value";
-      const scope=el("label",undefined,filters);const only=el("input",undefined,scope);only.type="checkbox";scope.append("This page only");
-      const apply=()=>{const text=query.value.trim().toLowerCase();for(const {card,rule}of cards)card.hidden=(only.checked && !matches(rule)) || !`${rule.name} ${describeValue(rule)}`.toLowerCase().includes(text);};
-      filters.addEventListener("input",event=>{event.stopPropagation();apply();});
-    }
-    for(const rule of items){
-      const card=el("div",undefined,body);card.className="rule";cards.push({card,rule});
-      if(!rule.enabled)card.dataset.off="";
-      const head=el("div",undefined,card);head.className="rule-head";
-      el("strong",rule.name,head);
-      const pill=el("span",rule.enabled?"On":"Off",head);pill.className=rule.enabled?"pill":"pill off";
-      el("p",describeValue(rule),card).className="rule-value";
-      el("p",`${matches(rule)?"This page":"Other page"} · ${rule.host==="*"?"All environments":rule.host}`,card).title=rule.path;
-      const row=el("div",undefined,card);row.className="actions";
-      button("Edit",row,()=>editor(null,rule),true);
-      button(rule.enabled?"Disable":"Enable",row,async()=>{await setEnabled(rule.id,!rule.enabled);await manager();},true);
-      if(rule.mode!=="skip")button("Test",row,async()=>{if(!matches(rule))throw new Error("Open a matching page before testing.");await fillOne(rule);status(`Filled: ${rule.name}`);},true).title="Fills this field now";
-      button("Delete",row,async()=>{
-        const confirmBody=modal("Delete custom field?",`Delete “${rule.name}”? This removes its saved value from this browser.`);
-        const row=el("div",undefined,confirmBody);row.className="actions";
-        button("Delete rule",row,async()=>{await removeRule(rule.id);await manager();});
-        button("Keep rule",row,manager,true);
-      },true);
-    }
-  }
-
   function report() {
     const body=modal("Feedback & feature requests","Share a bug, feature suggestion, or general feedback with Rahul through GitHub. You’ll review it on GitHub and click Submit new issue. A GitHub account is required; reports are public. Don’t include customer details, tokens, or payment information.");
     const category=select("Feedback type",body,[["Bug","Bug report"],["Feature","Feature suggestion"],["Feedback","General feedback"]],"Bug");
     const title=input("Short summary",body);title.maxLength=160;
-    const area=select("Affected feature",body,[["Autofill","Autofill"],["Custom fields","Custom Field Builder"],["Payments","Pay Advance Payment"],["Documents","Documents"],["Survey / installation","Survey / installation"],["Other","Other"]],"Autofill");
+    const area=select("Affected feature",body,[["Autofill","Autofill"],["Custom fields","Customize this page"],["Payments","Pay Advance Payment"],["Documents","Documents"],["Survey / installation","Survey / installation"],["Other","Other"]],"Autofill");
     const steps=input("Steps to reproduce / proposed workflow",body,"","textarea");steps.maxLength=2500;
     const expected=input("Expected result / desired improvement",body,"","textarea");expected.maxLength=1500;
     const actual=input("Current behavior / problem to solve",body,"","textarea");actual.maxLength=2500;
@@ -695,7 +622,7 @@
       status("Review and submit the report in the GitHub tab. It has not been submitted by the extension.");
     });
   }
-  globalThis.FepCustomTools=Object.freeze({manager,fillSaved,report,beginAutofill,beforeField,finishAutofill,endAutofill,runBar,
+  globalThis.FepCustomTools=Object.freeze({fillSaved,report,beginAutofill,beforeField,finishAutofill,endAutofill,runBar,
     // Shared with the page builder so both use the same rules, picker, and fill engine.
     engine:Object.freeze({rules,upsertRule,removeRule,updateRules,setEnabled,sameLocator,isPaused,setPaused,matches,pagePattern,fields,typeOf,labelOf,describe,describeTarget,describeValue,candidates,targetsField,sameRadioGroup,probe,fill,fillOne,generate,readOptions,pickElement,clickControl,textOf,acquire,checkStop,friendlyError}),
     ui:Object.freeze({modal,close,el,input,select,button,status,friendlyLabel})});
