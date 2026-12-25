@@ -4,7 +4,7 @@ This document explains **what this Chrome extension does today and how it works*
 
 It reflects the code as of this writing. If behavior changes, update this file alongside the code.
 
-## Page builder and flows (1.1.0)
+## Page builder and flows (1.0.6)
 
 - **Load order:** `custom-tools.js`, `builder.js`, `payment-tools.js`, `request-defaults.js`, `request-tools.js`, `content.js`. `content.js` calls `FepBuilder?.…`, so it still works without the builder.
 - **Field settings** are ordinary rules in `fep-custom-fields-v1`. An optional `mode` extends them: absent means "use `value`" (the original format), `skip` leaves the field alone, `generate` computes a value from `generate` at fill time, once per run.
@@ -99,7 +99,7 @@ So the toolkit works like this:
 
 ## 4. The floating launcher (main UI)
 
-Version 1.1.2 uses a 40×40 icon-only graphite launcher and a compact 264×354 tool panel. The upper-left corner handle resizes the panel with pointer input or arrow keys; double-click resets the default. The preferred size is persisted in extension local storage. It remains draggable (6px threshold), and opens with click, Enter, or Space. Escape dismisses the panel. Positioning clamps the tool panel to the viewport.
+The launcher is a 40×40 icon-only graphite button with a compact 264×354 tool panel. The upper-left corner handle resizes the panel with pointer input or arrow keys; double-click resets the default. The preferred size is persisted in extension local storage. It remains draggable (6px threshold), and opens with click, Enter, or Space. Escape dismisses the panel. Positioning clamps the tool panel to the viewport.
 
 The panel groups Fill Lead, Auto Fill Details, and Non Finance under Autofill; Customize this page, Feedback & feature requests, and Settings appear under Workspace. Unavailable autofill actions remain disabled. The environment badge identifies the current host environment. Settings retains the profile name and saved-time statistics.
 

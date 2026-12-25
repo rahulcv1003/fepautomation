@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
   const page=await browser.newPage({viewport:{width:1100,height:850}});page.setDefaultTimeout(6000);
   await page.route('https://uat-fep.freyrenergy.com/**',route=>route.fulfill({contentType:'text/html',body:'<h1>Request templates test</h1>'}));
   await page.goto('https://uat-fep.freyrenergy.com/test');
-  await page.evaluate(()=>{window.store={};window.chrome={runtime:{getManifest:()=>({version:'1.1.0'})},storage:{local:{get:async key=>({[key]:store[key]}),set:async value=>Object.assign(store,value)}}};});
+  await page.evaluate(()=>{window.store={};window.chrome={runtime:{getManifest:()=>({version:'1.0.6'})},storage:{local:{get:async key=>({[key]:store[key]}),set:async value=>Object.assign(store,value)}}};});
   for(const file of ['custom-tools.js','payment-tools.js','request-defaults.js','request-tools.js'])await page.addScriptTag({path:path.join(root,file)});
   const context={projectId:'2000009999',uniqueId:2000009999,amount:23456,fiscalYear:'26-27',today:'2026-10-30',projectSize:8,systemSize:8,latitude:17.5,longitude:78.4};
   for(const key of ['advance','survey','preInstall','postInstall','qc']) {

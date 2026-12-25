@@ -21,8 +21,8 @@ const project='6ae032225953f3972e343f5d';
    return route.fulfill({contentType:'text/html',body:'<h1>Project tracker</h1><span class="ant-tag">Installation</span><span class="ant-tag">Project ID : 2000009999</span><div class="ant-descriptions-item"><span class="ant-descriptions-item-label">System Size</span><span class="ant-descriptions-item-content">5.75 kW</span></div>'});
   });
   await page.addInitScript(()=>{
-   localStorage.setItem('fep-master-last-seen-version',JSON.stringify('1.1.0'));
-   window.chrome={runtime:{getManifest:()=>({version:'1.1.0'})},storage:{local:{
+   localStorage.setItem('fep-master-last-seen-version',JSON.stringify('1.0.6'));
+   window.chrome={runtime:{getManifest:()=>({version:'1.0.6'})},storage:{local:{
     get:async(keys,callback)=>{const result={};for(const key of Array.isArray(keys)?keys:[keys])result[key]=JSON.parse(localStorage.getItem(key)||'null');callback?.(result);return result;},
     set:async data=>{for(const [key,value]of Object.entries(data))localStorage.setItem(key,JSON.stringify(value));}
    }}};
