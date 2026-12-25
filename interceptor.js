@@ -92,10 +92,12 @@
       }
       const res = await _fetch.call(this, input, init);
       try {
-        const text = await res.clone().text();
+        // Only GraphQL responses are read, and the page never waits for it.
         if (res.url && res.url.includes("graphql")) {
-          const otp = extractOtp(text);
-          if (otp) window.postMessage({ __fepOtp: otp }, "*");
+          res.clone().text().then((text) => {
+            const otp = extractOtp(text);
+            if (otp) window.postMessage({ __fepOtp: otp }, "*");
+          }).catch(() => {});
         }
       } catch (_) {}
       return res;

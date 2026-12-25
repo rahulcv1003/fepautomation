@@ -2,7 +2,7 @@
 
 | Permission or capability | Purpose |
 |---|---|
-| `storage` | Save custom-field rules, profile preferences, statistics, panel size, and the dismissed release version locally. |
+| `storage` | Save custom-field rules, flows, profile preferences, statistics, panel size, and the dismissed release version locally. |
 | FEP frontend host matches | Add the launcher, autofill controls, custom-field picker, and supported form automation to configured FEP pages. |
 | Payment API host permissions | Let the background worker submit reviewed payment requests to the four configured HTTPS API hosts on port 444. |
 | Existing Sunpro API permissions | Support the existing production and UAT GraphQL workflow actions. |

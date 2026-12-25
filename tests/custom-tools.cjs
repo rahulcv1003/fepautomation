@@ -24,33 +24,35 @@ const fixture = `<!doctype html><html><body style="font-family:system-ui;padding
     await page.route('https://uat-fep.freyrenergy.com/**',route=>route.fulfill({contentType:'text/html',body:fixture}));
     await page.route('https://qa-fep.freyrenergy.com/**',route=>route.fulfill({contentType:'text/html',body:fixture}));
     await page.addInitScript(() => {
-      globalThis.chrome={runtime:{getManifest:()=>({version:'1.0.5'})},storage:{local:{
+      globalThis.chrome={runtime:{getManifest:()=>({version:'1.1.0'})},storage:{local:{
         get:async key=>({[key]:JSON.parse(localStorage.getItem(key)||'[]')}),
         set:async data=>{for(const [key,value] of Object.entries(data))localStorage.setItem(key,JSON.stringify(value));}
       }}};
       window.open=(url)=>{window.lastReport=url;return null;};
     });
-    const inject=()=>page.addScriptTag({path:path.resolve(__dirname,'../custom-tools.js')});
+    const inject=async()=>{for(const file of ['custom-tools.js','builder.js'])await page.addScriptTag({path:path.resolve(__dirname,'..',file)});};
+    const drawer=page.locator('#fep-builder');
     await page.goto('https://uat-fep.freyrenergy.com/project/123/details');await inject();
-    async function add(selector,value) {
-      console.log("Picking", selector);
-      await page.evaluate(()=>FepCustomTools.manager());
-      await page.getByRole('button',{name:'Pick a field on this page'}).click();
-      await page.locator(selector).click();
-      if(await page.getByLabel('Exact option text').count())await page.getByLabel('Exact option text').fill(value);
-      else if(await page.getByLabel('Value to fill').count())await page.getByLabel('Value to fill').fill(value);
-      else await page.getByLabel('Value',{exact:true}).selectOption(value);
-      await page.getByRole('button',{name:'Save rule',exact:true}).click();
-      await page.getByRole('status').filter({hasText:'Rule saved'}).waitFor();
+    assert.equal(await page.evaluate(()=>FepCustomTools.manager),undefined,'The old builder is gone');
+    await page.evaluate(()=>FepBuilder.open());
+    async function add(label,value,control='Value') {
+      console.log("Customizing", label);
+      const row=drawer.locator(`.row[data-name="${label.toLowerCase()}"]`);
+      await row.locator('.row-head').click();await row.getByLabel('My value').check();
+      const node=row.getByLabel(control,{exact:true});
+      if(await node.evaluate(item=>item.matches('select')))await node.selectOption({label:value});else await node.fill(value);
+      await row.getByRole('button',{name:'Save',exact:true}).click();
+      await drawer.getByRole('status').filter({hasText:'Saved'}).waitFor();
     }
-    await add('input[name=contact]','Custom Customer');
-    await add('select[name=category]','Residential');
-    await add('input[name=visit]','2026-11-15');
-    await add('input[name=approved]','true');
-    await add('textarea[name=notes]','A saved note');
-    await add('.ant-select-selector','Southern Power');
-    await add('input[value=loan]','true');
-    await page.getByRole('button',{name:'Close',exact:true}).click();
+    assert.equal(await drawer.locator('.row[data-name=password]').count(),0,'Password fields are never offered');
+    await add('Contact name','Custom Customer');
+    await add('Customer category','Residential','Option text');
+    await add('Visit date','2026-11-15');
+    await add('Approved','Ticked','Set it to');
+    await add('Notes','A saved note');
+    await add('DISCOM','Southern Power','Option text');
+    await add('Cash / Loan','Loan','Option to select');
+    await drawer.getByRole('button',{name:'Close',exact:true}).click();
     await page.locator('input[name=contact]').fill('Default');
     await page.locator('select[name=category]').selectOption('commercial');
     await page.locator('input[name=approved]').uncheck();
@@ -75,19 +77,43 @@ const fixture = `<!doctype html><html><body style="font-family:system-ui;padding
     await page.evaluate(()=>document.querySelector('input[name=contact]').remove());
     results=await page.evaluate(()=>FepCustomTools.fillSaved({silent:true}));assert(results.some(item=>!item.ok && item.name==='Contact name'),'Missing field is reported');
     await page.getByRole('button',{name:'Close',exact:true}).click();
-    await page.evaluate(()=>FepCustomTools.manager());
-    const row=page.locator('.rule').filter({has:page.getByText('Customer category',{exact:true})});
-    await row.getByRole('button',{name:'Disable',exact:true}).click();
-    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('fep-custom-fields-v1')).find(item=>item.name==='Customer category').enabled),false);
-    const note=page.locator('.rule').filter({has:page.getByText('Notes',{exact:true})});
-    await note.getByRole('button',{name:'Edit',exact:true}).click();
-    await page.getByLabel('Value to fill').fill('Edited value');
-    await page.getByRole('button',{name:'Save rule',exact:true}).click();
-    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('fep-custom-fields-v1')).find(item=>item.name==='Notes').value),'Edited value');
-    await page.locator('.rule').filter({has:page.getByText('Notes',{exact:true})}).getByRole('button',{name:'Delete',exact:true}).click();
-    await page.getByRole('button',{name:'Delete rule',exact:true}).click();
-    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('fep-custom-fields-v1')).some(item=>item.name==='Notes')),false);
-    await page.getByRole('button',{name:'Close',exact:true}).click();
+    await page.evaluate(()=>FepBuilder.open('saved'));
+    const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('fep-custom-fields-v1')));
+    const card=name=>drawer.locator('.row.saved').filter({has:page.getByText(name,{exact:true})});
+    await card('Customer category').getByRole('button',{name:'Turn off',exact:true}).click();
+    await card('Customer category').getByRole('button',{name:'Turn on',exact:true}).waitFor();
+    assert.equal((await stored()).find(item=>item.name==='Customer category').enabled,false);
+    await card('Notes').getByRole('button',{name:'Edit',exact:true}).click();
+    await drawer.getByLabel('Value',{exact:true}).fill('Edited value');
+    await drawer.getByRole('button',{name:'Save',exact:true}).click();
+    await drawer.getByRole('status').filter({hasText:'Saved “Notes”'}).waitFor();
+    const edited=(await stored()).find(item=>item.name==='Notes');
+    assert.deepEqual([edited.value,edited.enabled],['Edited value',true]);
+    await card('Notes').getByRole('button',{name:'Fill now',exact:true}).click();
+    await drawer.getByRole('status').filter({hasText:'Filled “Notes”'}).waitFor();
+    assert.equal(await page.locator('textarea[name=notes]').inputValue(),'Edited value');
+    await drawer.getByLabel('Search saved fields').fill('southern');
+    assert.equal(await drawer.locator('.row.saved:visible').count(),1);
+    await drawer.getByLabel('Search saved fields').fill('');
+    await card('Notes').getByRole('button',{name:'Delete',exact:true}).click();
+    await drawer.getByRole('status').filter({hasText:'Deleted'}).waitFor();
+    assert.equal((await stored()).some(item=>item.name==='Notes'),false);
+    await drawer.getByRole('button',{name:'Undo',exact:true}).click();await card('Notes').waitFor();
+    // A field saved for another page can still be edited from anywhere.
+    await page.evaluate(()=>{const items=JSON.parse(localStorage.getItem('fep-custom-fields-v1'));items.find(item=>item.name==='DISCOM').path='/elsewhere';localStorage.setItem('fep-custom-fields-v1',JSON.stringify(items));});
+    await page.evaluate(()=>FepBuilder.open('saved'));
+    await card('DISCOM').getByText('Other page',{exact:false}).waitFor();
+    assert.equal(await card('DISCOM').getByRole('button',{name:'Fill now'}).count(),0);
+    await card('DISCOM').getByRole('button',{name:'Edit',exact:true}).click();
+    await drawer.getByLabel('Option text',{exact:true}).fill('Northern Power');
+    await drawer.getByRole('button',{name:'Save',exact:true}).click();
+    await drawer.getByRole('status').filter({hasText:'Saved “DISCOM”'}).waitFor();
+    const moved=(await stored()).find(item=>item.name==='DISCOM');assert.deepEqual([moved.value,moved.path,moved.locator.type],['Northern Power','/elsewhere','dropdown']);
+    // The results window leads back to the list.
+    await drawer.getByRole('button',{name:'Fill saved fields',exact:true}).click();
+    await page.getByRole('heading',{name:'Custom autofill results'}).waitFor();
+    await page.getByRole('button',{name:'All saved fields',exact:true}).click();await card('DISCOM').waitFor();
+    await drawer.getByRole('button',{name:'Close',exact:true}).click();
     await page.evaluate(()=>FepCustomTools.report());
     await page.getByLabel('Feedback type').selectOption('Feature');
     await page.getByLabel('Short summary').fill('Dropdown did not fill');
@@ -103,9 +129,9 @@ const fixture = `<!doctype html><html><body style="font-family:system-ui;padding
     assert(!report.href.includes('456'));assert(!report.href.includes('Custom Customer'));
     await page.screenshot({path:path.resolve(__dirname,'../test-results/bug-report.png')});
     await page.getByRole('button',{name:'Close',exact:true}).click();
-    await page.evaluate(()=>FepCustomTools.manager());
+    await page.evaluate(()=>FepBuilder.open('saved'));await drawer.locator('.row.saved').first().waitFor();
     await page.screenshot({path:path.resolve(__dirname,'../test-results/custom-fields.png')});
     assert.deepEqual(errors,[]);
-    console.log('PASS: native text, textarea, dropdown, date, checkbox, Ant dropdown; picker/save; persisted routes; missing fields; disable; report prefill and privacy; screenshots.');
+    console.log('PASS: native text, textarea, dropdown, date, checkbox, Ant dropdown; saved-field list; persisted routes; missing fields; disable; report prefill and privacy; screenshots.');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

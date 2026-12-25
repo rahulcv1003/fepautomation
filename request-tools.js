@@ -77,19 +77,23 @@
     else if (typeof payload.query !== "string" || !payload.query.trim()) throw new Error("The request needs a GraphQL query.");
     return {payload,headers:record.headers || {}};
   }
+  const DESCRIPTIONS={survey:"Survey details, roof information, and media",preInstall:"Project details and installation checklist",postInstall:"Installation results and completion details",qc:"Quality checks, customer details, and media",advance:"Default values for Pay Advance Payment"};
+  // Also listed on the Requests tab of Customize this page.
+  async function templates() {
+    const all=await saved();
+    return Object.entries(defaults).map(([key,{title}])=>({key,title,description:DESCRIPTIONS[key],saved:!!all[key]}));
+  }
   async function open() {
     const {modal,el,button} = FepCustomTools.ui;
     const body = modal("Other cURLS", "Choose a request to edit or send.");
-    el("style",`.request-list{display:grid;gap:10px}.request-row{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;text-align:left;border:1px solid #e1e2e5;background:#fff;color:#25262a;border-radius:12px}.request-row:hover:not(:disabled){background:#f3f4f5;border-color:#c5c7cc}.request-copy{flex:1;min-width:0}.request-title{display:block;font-size:13px;font-weight:600}.request-description{display:block;margin-top:4px;font-size:11px;font-weight:400;line-height:1.5;color:#797b81}.request-badge{font-size:10px;color:#72757c;background:#f0f1f3;border-radius:5px;padding:3px 7px;white-space:nowrap}.request-arrow{font-size:18px;color:#9699a1}.request-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid #e5e6e9}.request-footer p{margin:0;font-size:11px}.request-footer button{background:transparent;color:#666a73;border:0;padding:4px 0;font-size:11px}@media(max-width:420px){.request-row{padding:14px 12px;gap:8px}.request-badge{font-size:9px}}`,body);
-    const all=await saved();
-    const descriptions={survey:"Survey details, roof information, and media",preInstall:"Project details and installation checklist",postInstall:"Installation results and completion details",qc:"Quality checks, customer details, and media",advance:"Default values for Pay Advance Payment"};
+    el("style",`.request-list{display:grid;gap:10px}.request-row{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;text-align:left;border:1px solid #e1e2e5;background:#fff;color:#25262a;border-radius:12px}.request-row:hover:not(:disabled){background:#f3f4f5;border-color:#c5c7cc}.request-copy{flex:1;min-width:0}.request-title{display:block;font-size:13px;font-weight:600}.request-description{display:block;margin-top:4px;font-size:11px;font-weight:400;line-height:1.5;color:#5f6268}.request-badge{font-size:11px;color:#5f6268;background:#f0f1f3;border-radius:5px;padding:3px 7px;white-space:nowrap}.request-arrow{font-size:18px;color:#9699a1}.request-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid #e5e6e9}.request-footer p{margin:0;font-size:11px}.request-footer button{background:transparent;color:#5f6268;border:0;padding:4px 0;font-size:12px;min-height:32px}@media(max-width:420px){.request-row{padding:14px 12px;gap:8px}.request-badge{font-size:9px}}`,body);
     const list=el("div",undefined,body);list.className="request-list";
-    for (const [key,record] of Object.entries(defaults)) {
-      const row=button("",list,() => edit(key),true);row.className="request-row";row.setAttribute("aria-label",record.title);
+    for (const item of await templates()) {
+      const row=button("",list,() => edit(item.key),true);row.className="request-row";row.setAttribute("aria-label",item.title);
       const copy=el("span",undefined,row);copy.className="request-copy";
-      el("span",record.title,copy).className="request-title";
-      el("span",descriptions[key],copy).className="request-description";
-      el("span",all[key] ? "Saved" : "Default",row).className="request-badge";
+      el("span",item.title,copy).className="request-title";
+      el("span",item.description,copy).className="request-description";
+      el("span",item.saved ? "Saved" : "Default",row).className="request-badge";
       const arrow=el("span","›",row);arrow.className="request-arrow";arrow.setAttribute("aria-hidden","true");
     }
     const footer=el("div",undefined,body);footer.className="request-footer";
@@ -100,12 +104,12 @@
     },true);
   }
   async function edit(key, imported) {
-    const {modal,el,input,button,status} = FepCustomTools.ui;
+    const {modal,el,input,button,status,friendlyLabel} = FepCustomTools.ui;
     let record = imported || (await saved())[key] || {payload:clone(defaults[key].payload),headers:{}};
     record = clone(record);
     bindProject(key,check(record.payload));
     const body = modal(defaults[key].title, "Save changes for future runs, or send this request once without saving.");
-    el("style",`.request-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}.request-actions button{width:100%;min-height:42px}.request-help{margin:0 0 20px!important;font-size:11px!important}.request-options{display:flex;justify-content:space-between;gap:12px;margin-bottom:16px}.request-options button{background:transparent;border:0;color:#777b83;padding:4px 0;font-size:11px}.request-values{border-top:1px solid #e5e6e8;margin-top:18px;padding-top:2px}.request-summary{background:#f1f2f4;border-radius:10px;padding:14px;overflow-wrap:anywhere;font-size:12px}.request-summary p{margin:5px 0}.request-result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;padding:14px;background:#f1f2f4;border-radius:8px;font:11px/1.6 ui-monospace,monospace}@media(max-width:420px){.request-actions{grid-template-columns:1fr}}`,body);
+    el("style",`.request-actions{position:sticky;top:-33px;z-index:1;background:#fcfcfc;padding:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}.request-actions button{width:100%;min-height:42px}.request-help{margin:0 0 20px!important;font-size:11px!important}.request-options{display:flex;justify-content:space-between;gap:12px;margin-bottom:16px}.request-options button{background:transparent;border:0;color:#5f6268;padding:4px 0;font-size:12px;min-height:32px}.request-values{border-top:1px solid #e5e6e8;margin-top:18px;padding-top:2px}.request-summary{background:#f1f2f4;border-radius:10px;padding:14px;overflow-wrap:anywhere;font-size:12px}.request-summary p{margin:5px 0}.request-result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;padding:14px;background:#f1f2f4;border-radius:8px;font:11px/1.6 ui-monospace,monospace}@media(max-width:420px){.request-actions{grid-template-columns:1fr}}`,body);
     const options=el("div",undefined,body);options.className="request-options";
     const actions=el("div",undefined,body);actions.className="request-actions";
     const help=el("details",undefined,body);el("summary","About page values",help);
@@ -116,6 +120,7 @@
     function walk(value,path=[]) {
       if (value && typeof value === "object") { for (const [name,child] of Object.entries(value)) walk(child,[...path,name]); return; }
       const node = input(path.join('.'),values,value === null ? "" : String(value), typeof value === "string" && value.includes('\n') ? "textarea" : "input");
+      friendlyLabel(node,path.join('.'));
       node.readOnly = ["{{projectId}}","{{uniqueId}}"].includes(value);
       fields.push({node,path,value});
     }
@@ -181,6 +186,8 @@
     const summary=el("div",undefined,body);summary.className="run-summary";
     el("strong",new URL(endpoint).hostname.startsWith('uat-')?'UAT':new URL(endpoint).hostname.startsWith('qa-')?'QA':new URL(endpoint).hostname.startsWith('stg-')?'STAGING':'PRODUCTION',summary);
     el("p","POST · "+endpoint,summary);
+    const live=new URL(endpoint).hostname==="fep-api.freyrenergy.com";
+    if(live){summary.classList.add("live");el("p","Live data. This changes real project records.",summary);}
     const fieldBox=el("div",undefined,body);fieldBox.className="run-fields";
     const required=[...new Set([...JSON.stringify(record.payload).matchAll(/\{\{(\w+)\}\}/g)].map(match=>match[1]))];
     const labels={projectId:key==='advance'?'Project ID':'Internal project ID',uniqueId:'Project ID',systemSize:'System size (kW)',projectSize:'System size (kW)',amount:'Advance amount',fiscalYear:'Financial year',today:'Invoice date',latitude:'Latitude',longitude:'Longitude'};
@@ -227,13 +234,14 @@
           const text=await res.text();let data;try{data=JSON.parse(text);}catch(_){data=null;}
           response={ok:res.ok,status:res.status,text,data};
         }
-        const success=response.ok && (key==='advance' || response.data) && !response.data?.errors && !response.data?.error && response.data?.success!==false;
+        const success=response.ok && !response.html && (key==='advance' || response.data) && !response.data?.errors && !response.data?.error && response.data?.success!==false;
         result.textContent=`HTTP ${response.status} · ${Math.round(performance.now()-started)} ms\n\n${response.text || JSON.stringify(response.data,null,2)}`;
         status(success?'Request sent. Saved configuration unchanged.':'Request failed. See the response below.',!success);
         send.textContent=success?'Sent':'Request failed';
       }catch(error){result.textContent=error.message;status('Outcome unknown. Check the project before sending again.',true);send.textContent='Check project before retrying';}
       finally{requestInFlight=false;back.disabled=false;}
     });
+    if(live)send.classList.add("danger");
     update();
   }
   let promoBusy=false;
@@ -260,5 +268,5 @@
       document.body.append(card);
     } finally {promoBusy=false;}
   }
-  globalThis.FepRequestTools=Object.freeze({open,resolve,savePayment,maybePromote,configure,crumbleUrl:CRUMBLE});
+  globalThis.FepRequestTools=Object.freeze({open,edit:key=>edit(key),templates,resolve,savePayment,maybePromote,configure,crumbleUrl:CRUMBLE});
 })();
