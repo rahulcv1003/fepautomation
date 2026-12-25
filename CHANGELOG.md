@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 — 25 December 2026
+## 1.0.6 — 25 December 2026
 
 ### New
 - **Customize this page:** see every field on the page and choose built-in behaviour, your own value, a generated value, or leave it alone.

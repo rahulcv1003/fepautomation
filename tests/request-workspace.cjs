@@ -17,7 +17,7 @@ const root=path.resolve(__dirname,'..');
   await page.goto('https://qa-fep.freyrenergy.com/test');
   await page.evaluate(()=>{
    window.store={};window.paymentCalls=[];
-   window.chrome={runtime:{getManifest:()=>({version:'1.1.0'}),sendMessage:async request=>{paymentCalls.push(request);return {ok:true,status:200,text:'{"success":true}',data:{success:true}};}},storage:{local:{get:async key=>({[key]:store[key]}),set:async value=>Object.assign(store,value)}}};
+   window.chrome={runtime:{getManifest:()=>({version:'1.0.6'}),sendMessage:async request=>{paymentCalls.push(request);return {ok:true,status:200,text:'{"success":true}',data:{success:true}};}},storage:{local:{get:async key=>({[key]:store[key]}),set:async value=>Object.assign(store,value)}}};
   });
   for(const file of ['custom-tools.js','payment-tools.js','request-defaults.js','request-tools.js'])await page.addScriptTag({path:path.join(root,file)});
   await page.evaluate(()=>FepRequestTools.configure({

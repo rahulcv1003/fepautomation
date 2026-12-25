@@ -100,7 +100,7 @@
   // ships a change worth telling people about. Keep it to the current
   // release only; it's a highlight reel, not a full multi-version diff.
   const CHANGELOG = {
-    version: "1.1.0",
+    version: "1.0.6",
     reviewUrl: "https://chromewebstore.google.com/detail/fep-testing-helper/mannmcffpagagaebademcepjemfglida",
     pages: [
       { title: "Customize any page", items: ["Choose Customize this page to see its fields and decide what autofill does with each one.", "Use your own value, generate a fresh one every run, or leave the field alone. It replaces the Custom Field Builder, and your saved fields still work."] },

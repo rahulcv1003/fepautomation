@@ -24,8 +24,8 @@ const project='000000000000000000000123';
    return route.fulfill({contentType:'text/html',body:`<h1>Survey test project</h1><span class="ant-tag">${status}</span><div class="ant-descriptions-item"><span class="ant-descriptions-item-label">System Size</span><span class="ant-descriptions-item-content">8.25 kW</span></div>`});
   });
   await page.addInitScript(()=>{
-   localStorage.setItem('fep-master-last-seen-version','"1.1.0"');
-   window.chrome={runtime:{getManifest:()=>({version:'1.1.0'})},storage:{local:{
+   localStorage.setItem('fep-master-last-seen-version','"1.0.6"');
+   window.chrome={runtime:{getManifest:()=>({version:'1.0.6'})},storage:{local:{
     get:async(keys,callback)=>{const result={};for(const key of Array.isArray(keys)?keys:[keys])result[key]=JSON.parse(localStorage.getItem(key)||'null');callback?.(result);return result;},
     set:async data=>{for(const [key,value]of Object.entries(data))localStorage.setItem(key,JSON.stringify(value));}
    }}};
